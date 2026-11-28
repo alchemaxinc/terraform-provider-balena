@@ -259,7 +259,10 @@ resource "balena_api_key" "test" {
   name = "tf-acc"
 }
 `,
-			ExpectError: regexp.MustCompile(`can only be imported`),
+			// With PlanOnly, a broken guard cannot send a live POST. The pattern matches only the summary of the
+			// plan-time refusal, because the apply-time error for a 401 or 403 also says "can only be imported".
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(`Error: balena_api_key can only be imported`),
 		}},
 	})
 }
