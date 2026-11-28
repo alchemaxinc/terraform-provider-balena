@@ -64,7 +64,11 @@ func (p *testEngineProvider) Resources(context.Context) []func() resource.Resour
 }
 
 func (p *testEngineProvider) DataSources(context.Context) []func() datasource.DataSource {
-	return nil
+	var out []func() datasource.DataSource
+	for _, e := range p.model.Entities {
+		out = append(out, newEntityDataSource(e, p.model, p.rejected))
+	}
+	return out
 }
 
 // diagnosticLog keeps the diagnostics of resource calls, because terraform-plugin-testing does not give a test the
@@ -92,7 +96,7 @@ func (l *diagnosticLog) warnings() []string {
 	return out
 }
 
-// recordingServer sends every call to the provider server, and keeps the diagnostics of the resource calls.
+// recordingServer sends every call to the provider server, and keeps the diagnostics of the resource and data source calls.
 type recordingServer struct {
 	tfprotov6.ProviderServer
 	log *diagnosticLog
@@ -124,6 +128,14 @@ func (s recordingServer) ApplyResourceChange(ctx context.Context, req *tfprotov6
 
 func (s recordingServer) ImportResourceState(ctx context.Context, req *tfprotov6.ImportResourceStateRequest) (*tfprotov6.ImportResourceStateResponse, error) {
 	resp, err := s.ProviderServer.ImportResourceState(ctx, req)
+	if resp != nil {
+		s.log.add(resp.Diagnostics)
+	}
+	return resp, err
+}
+
+func (s recordingServer) ReadDataSource(ctx context.Context, req *tfprotov6.ReadDataSourceRequest) (*tfprotov6.ReadDataSourceResponse, error) {
+	resp, err := s.ProviderServer.ReadDataSource(ctx, req)
 	if resp != nil {
 		s.log.add(resp.Diagnostics)
 	}
