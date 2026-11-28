@@ -71,6 +71,9 @@ func Validate(m *Model) (warnings []string, err error) {
 
 func validateFields(e Entity) []error {
 	var errs []error
+	if len(e.Fields) == 0 {
+		return []error{fmt.Errorf("entity %q: has no fields", e.TerraformName)}
+	}
 	seen := map[string]bool{}
 	for _, f := range e.Fields {
 		switch {

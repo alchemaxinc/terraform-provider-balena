@@ -44,6 +44,7 @@ func TestValidateRejectsInvalidNames(t *testing.T) {
 		{"uppercase", []string{entityJSON("device", "Bad")}, []string{"device", "Bad"}},
 		{"reserved", []string{entityJSON("device", "count")}, []string{"device", "count"}},
 		{"duplicate field", []string{entityJSON("device", "name", "name")}, []string{"device", "name"}},
+		{"no fields", []string{entityJSON("device")}, []string{"device", "no fields"}},
 		{"duplicate entity", []string{entityJSON("device", "id"), entityJSON("device", "id")}, []string{"device"}},
 	}
 	for _, tt := range tests {
