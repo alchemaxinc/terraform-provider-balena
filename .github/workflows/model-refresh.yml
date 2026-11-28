@@ -109,9 +109,11 @@ jobs:
     needs: build-model
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       class: ${{ steps.classify.outputs.class }}
       title: ${{ steps.classify.outputs.title }}
+      stale-pr: ${{ steps.stale.outputs.number }}
     steps:
       - *checkout-code
       - *setup-go
@@ -156,6 +158,16 @@ jobs:
             echo
             cat "$RUNNER_TEMP/summary.md"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Find a stale pull request
+        id: stale
+        if: env.MODE == 'normal' && steps.classify.outputs.class == 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head model/v7-refresh --base main --state open \
+            --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | .[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
 
       - name: Setup Terraform
         if: &proposal-needed env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking')
@@ -211,7 +223,8 @@ jobs:
     needs: [build-model, classify]
     if: >-
       ((inputs.mode || 'normal') == 'normal'
-      && (needs.classify.outputs.class == 'additive' || needs.classify.outputs.class == 'breaking'))
+      && (needs.classify.outputs.class == 'additive' || needs.classify.outputs.class == 'breaking'
+      || (needs.classify.outputs.class == 'none' && needs.classify.outputs.stale-pr != '')))
       || inputs.mode == 'rehearsal'
     # Only `main` can use this environment.
     environment: housekeeping
@@ -251,9 +264,18 @@ jobs:
           private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          # Pushes a branch, deletes old rehearsal branches, opens or updates the pull request and sets auto-merge.
+          # Pushes and deletes branches, opens, updates or closes the pull request, and sets auto-merge.
           permission-contents: write
           permission-pull-requests: write
+
+      - name: Close the stale pull request
+        if: env.MODE == 'normal' && needs.classify.outputs.class == 'none' && needs.classify.outputs.stale-pr != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ needs.classify.outputs.stale-pr }}
+        run: |
+          gh pr close "$PR" --repo "$GITHUB_REPOSITORY" --delete-branch
+          echo "Closed pull request #$PR, because the schema of the new model is the same as on \`main\`." >> "$GITHUB_STEP_SUMMARY"
 
       # A breaking change waits for a person. Auto-merge goes off before the push, so the new commit cannot merge
       # without review.
