@@ -1,0 +1,15 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /tools/model
+    schedule:
+      interval: weekly
+    # A `build` commit makes no release. Unlike `chore`, it does not skip the acceptance tests.
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major

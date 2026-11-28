@@ -1,0 +1,166 @@
+name: Conformance
+
+on:
+  schedule:
+    - cron: "41 5 * * 1" # Run every Monday at 05:41 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PRETTIER_VERSION: "3.3.3"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The baseline lists the sets that the development key can see, so this job uses that key.
+    environment: development
+    permissions:
+      contents: read
+    steps:
+      - &checkout-code
+        name: Checkout code (shallow)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          # A saved cache can change the files that a later job runs. This job holds the API key, so it uses no cache.
+          cache: false
+
+      # Compare mode fails on drift, and write mode does not. Thus write mode runs only after compare mode passes.
+      # go test also passes when TestConformance skips or matches no test, so the last check makes those cases fail.
+      - name: Check the model against the live API
+        env:
+          BALENA_API_TOKEN: ${{ secrets.BALENA_API_TOKEN }}
+        run: |
+          go test -count=1 -timeout 30m -tags=integration -run TestConformance -json ./internal/provider/ |
+            tee "$RUNNER_TEMP/conformance.json" |
+            jq -j --unbuffered 'select(.Output) | .Output'
+          result=$(jq -r 'select(.Test == "TestConformance" and (.Action == "pass" or .Action == "fail" or .Action == "skip")) | .Action' "$RUNNER_TEMP/conformance.json")
+          if [ "$result" != "pass" ]; then
+            echo "::error::TestConformance skipped or did not run. Check that the development environment has BALENA_API_TOKEN, and that the test still has this name."
+            exit 1
+          fi
+
+      # This step also runs when compare mode fails, to list the drift.
+      - name: List coverage gaps and drift
+        if: success() || failure()
+        run: |
+          log="$RUNNER_TEMP/conformance.json"
+          if [ ! -s "$log" ]; then
+            exit 0
+          fi
+          findings=$(jq -r '
+            select(.Action == "output" and .Test != null)
+            | (.Output | rtrimstr("\n") | capture("^\\s*\\S+:[0-9]+: (?<text>(coverage|drift): .*)$")) as $m
+            | "- `\(.Test | ltrimstr("TestConformance/"))`: \($m.text)"
+          ' "$log")
+          {
+            echo "TestConformance found these coverage gaps and drift in compare mode:"
+            echo
+            echo "${findings:-None.}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write the visibility baseline
+        env:
+          BALENA_API_TOKEN: ${{ secrets.BALENA_API_TOKEN }}
+          BALENA_WRITE_VISIBILITY: "1"
+        run: go test -count=1 -timeout 30m -tags=integration -run TestConformance ./internal/provider/
+
+      - name: Upload the visibility baseline
+        uses: actions/upload-artifact@v7
+        with:
+          name: visibility
+          path: internal/model/data/visibility.json
+          if-no-files-found: error
+
+  update-baseline:
+    runs-on: ubuntu-latest
+    needs: check
+    # Only `main` can use the housekeeping environment, so the job skips on other branches.
+    if: github.ref == 'refs/heads/main'
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - *checkout-code
+
+      - name: Download the visibility baseline
+        uses: actions/download-artifact@v8
+        with:
+          name: visibility
+          path: ${{ runner.temp }}/visibility
+
+      - name: Compare the baselines
+        id: baseline
+        run: |
+          committed=internal/model/data/visibility.json
+          new="$RUNNER_TEMP/visibility/visibility.json"
+          if ! jq -e 'type == "array" and all(.[]; type == "string" and test("^[a-z_][a-z0-9_]*$"))' "$new" > /dev/null; then
+            echo "::error::The new visibility.json is not a list of entity names."
+            exit 1
+          fi
+          dropped=$(jq -r -n --slurpfile old "$committed" --slurpfile new "$new" '$old[0] - $new[0] | join(", ")')
+          if [ -n "$dropped" ]; then
+            echo "::error::The new visibility.json drops these entries: $dropped. The key cannot see these sets now, or the model does not have them. Edit the baseline by hand."
+            exit 1
+          fi
+          added=$(jq -r -n --slurpfile old "$committed" --slurpfile new "$new" '$new[0] - $old[0] | map("- `\(.)`") | join("\n")')
+          cp "$new" "$committed"
+          npx prettier@"${PRETTIER_VERSION}" --write "$committed"
+          if git diff --quiet -- "$committed"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            if [ -n "$added" ]; then
+              echo "The weekly conformance run found sets that the CI key can now see. This pull request adds them to the baseline:"
+              echo
+              echo "$added"
+            else
+              echo "This pull request writes the baseline again. It adds no sets."
+            fi
+          } > "$RUNNER_TEMP/pr-body.md"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create temporary GitHub App Token
+        id: app
+        if: &changed steps.baseline.outputs.changed == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
+          private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          # Pushes a branch, opens or updates the pull request and enables auto-merge.
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or update the pull request
+        id: pr
+        if: *changed
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app.outputs.token }}
+          branch: conformance/baseline
+          base: main
+          add-paths: internal/model/data/visibility.json
+          commit-message: "test: update the conformance baseline"
+          title: "test: update the conformance baseline"
+          body-path: ${{ runner.temp }}/pr-body.md
+          sign-commits: true
+
+      - name: Enable auto-merge
+        if: steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto

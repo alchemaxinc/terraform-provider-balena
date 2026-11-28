@@ -1,0 +1,276 @@
+name: Model Refresh
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # Run every day at 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal: open or update the model pull request. dry-run: show the classification only. rehearsal: open a test pull request."
+        type: choice
+        options:
+          - normal
+          - dry-run
+          - rehearsal
+        default: normal
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  MODE: ${{ inputs.mode || 'normal' }}
+  PRETTIER_VERSION: "3.3.3"
+  TFPLUGINDOCS_VERSION: "0.24.0"
+
+jobs:
+  build-model:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      sdk-version: ${{ steps.sdk.outputs.version }}
+    steps:
+      - &checkout-code
+        name: Checkout code (shallow)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - &setup-node
+        name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          package-manager-cache: false
+
+      - name: Resolve the balena-sdk version
+        id: sdk
+        run: |
+          version=$(npm view balena-sdk version)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::npm view balena-sdk version did not return a release version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Dump the model
+        env:
+          SDK_VERSION: ${{ steps.sdk.outputs.version }}
+        run: make model SDK_VERSION="$SDK_VERSION" REPORT=report.md
+
+      # make model starts with npm ci, so the audit runs after it, on the packages that the dump used.
+      - name: Audit the registry signatures
+        working-directory: tools/model
+        run: npm audit signatures
+
+      - &setup-go
+        name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          # A saved cache can change the files that a later job runs. These jobs read new data or hold a key, so
+          # they use no cache.
+          cache: false
+
+      - name: Validate the new model
+        run: go test ./internal/model/...
+
+      - name: Upload the model
+        uses: actions/upload-artifact@v7
+        with:
+          name: model
+          path: |
+            internal/model/data/
+            tools/model/report.md
+          if-no-files-found: error
+
+  api-version:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - *setup-node
+
+      - name: Check for a v8 model
+        run: |
+          paths=$(npm pack balena-sdk@latest --dry-run --json --ignore-scripts | jq -r '.[0].files[].path')
+          if ! grep -qxF 'es2018/types/v7.d.ts' <<< "$paths"; then
+            echo "::error::The file list of balena-sdk@latest has no es2018/types/v7.d.ts, so this check cannot find a v8 model."
+            exit 1
+          fi
+          if grep -Eq '(^|/)types/v8\.d\.ts$' <<< "$paths"; then
+            echo "::error::balena-sdk@latest has types/v8.d.ts. Balena has a v8 model, and this provider still builds from v7. Plan the move to v8."
+            exit 1
+          fi
+
+  propose:
+    runs-on: ubuntu-latest
+    needs: build-model
+    # Only `main` can use this environment.
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - *checkout-code
+      - *setup-go
+
+      - name: Download the model
+        if: &model-run env.MODE != 'rehearsal'
+        uses: actions/download-artifact@v8
+        with:
+          name: model
+          path: ${{ runner.temp }}/model
+
+      - name: Classify the change
+        id: classify
+        if: *model-run
+        run: |
+          cp "$RUNNER_TEMP/model/internal/model/data/v7.json" internal/model/data/v7.json
+          git show HEAD:internal/model/data/v7.json > "$RUNNER_TEMP/v7-old.json"
+          class=$(go run ./tools/modelcompat \
+            -old "$RUNNER_TEMP/v7-old.json" \
+            -new internal/model/data/v7.json \
+            -versions internal/model/data/schema-versions.json \
+            -summary "$RUNNER_TEMP/summary.md")
+          case "$class" in
+            none) title="" ;;
+            additive) title="feat: update Balena v7 model" ;;
+            breaking) title="feat!: update Balena v7 model" ;;
+            *)
+              echo "::error::modelcompat printed a class that this workflow does not know."
+              exit 1
+              ;;
+          esac
+          {
+            echo "class=$class"
+            echo "title=$title"
+          } >> "$GITHUB_OUTPUT"
+          {
+            if [ -n "$title" ]; then
+              echo "**Title:** \`$title\`"
+            else
+              echo "**Title:** none. The schema did not change, so there is no pull request."
+            fi
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Terraform
+        if: &proposing env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking')
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Generate and format docs
+        if: *proposing
+        run: |
+          go install "github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v${TFPLUGINDOCS_VERSION}"
+          "$(go env GOPATH)/bin/tfplugindocs" generate --provider-name=balena
+          npx prettier@"${PRETTIER_VERSION}" --write docs/ internal/model/data/
+
+      - name: Write the pull request body
+        if: *proposing
+        env:
+          SDK_VERSION: ${{ needs.build-model.outputs.sdk-version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report="$RUNNER_TEMP/model/tools/model/report.md"
+          {
+            echo "This updates the Balena v7 model to balena-sdk \`$SDK_VERSION\`."
+            echo "If GitHub truncates this text, the \`model\` artifact of the [workflow run]($RUN_URL) has the full report."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "<details><summary>Dump report</summary>"
+            echo
+            if [ -s "$report" ]; then
+              cat "$report"
+            else
+              echo "The dump skipped no members and found no unknown type names."
+            fi
+            echo
+            echo "</details>"
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      # The provider does not embed this file (see internal/model/embed.go).
+      - name: Write the rehearsal file
+        if: &rehearsal env.MODE == 'rehearsal'
+        run: echo "$GITHUB_RUN_ID" > internal/model/data/REHEARSAL
+
+      # The steps above run the new model. The App token comes after them, so they cannot read it.
+      - name: Create temporary GitHub App Token
+        id: app
+        if: env.MODE == 'rehearsal' || (env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking'))
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
+          private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          # Pushes a branch, deletes old rehearsal branches, opens or updates the pull request and sets auto-merge.
+          permission-contents: write
+          permission-pull-requests: write
+
+      # A breaking change waits for a person. Auto-merge goes off before the push, so the new commit cannot merge
+      # without review.
+      - name: Disable auto-merge
+        if: env.MODE == 'normal' && steps.classify.outputs.class == 'breaking'
+        env: &gh-env
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --head model/v7-refresh --state open \
+            --json number,autoMergeRequest --jq '.[] | select(.autoMergeRequest != null) | .number')
+          for number in $numbers; do
+            gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --disable-auto
+          done
+
+      - name: Create or update the pull request
+        id: pr
+        if: *proposing
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app.outputs.token }}
+          branch: model/v7-refresh
+          base: main
+          add-paths: |
+            docs/
+            internal/model/data/schema-versions.json
+            internal/model/data/v7.json
+          commit-message: ${{ steps.classify.outputs.title }}
+          title: ${{ steps.classify.outputs.title }}
+          body-path: ${{ runner.temp }}/pr-body.md
+          sign-commits: true
+
+      # Auto-merge goes on after the push. Before the push, the branch can hold an older breaking commit that has
+      # passed its checks.
+      - name: Enable auto-merge
+        if: env.MODE == 'normal' && steps.classify.outputs.class == 'additive' && steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto
+
+      - name: Delete old rehearsal branches
+        if: *rehearsal
+        env: *gh-env
+        run: |
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/model/rehearsal-" --jq '.[].ref')
+          for ref in $refs; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
+          done
+
+      - name: Open the rehearsal pull request
+        if: *rehearsal
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app.outputs.token }}
+          branch: model/rehearsal-${{ github.run_id }}
+          base: main
+          add-paths: internal/model/data/REHEARSAL
+          commit-message: "test: rehearse the model refresh"
+          title: "test: rehearse the model refresh"
+          body: |
+            This pull request rehearses the model refresh. It adds only `internal/model/data/REHEARSAL`, which the
+            provider does not embed. Close it after the checks run.
+          sign-commits: true
