@@ -99,6 +99,8 @@ jobs:
           name: visibility
           path: ${{ runner.temp }}/visibility
 
+      # A dropped entry is drift only while the model still has its entity. An entry for an entity that left the model
+      # goes out of the baseline.
       - name: Compare the baselines
         id: baseline
         run: |
@@ -108,12 +110,21 @@ jobs:
             echo "::error::The new visibility.json is not a list of entity names."
             exit 1
           fi
-          dropped=$(jq -r -n --slurpfile old "$committed" --slurpfile new "$new" '$old[0] - $new[0] | join(", ")')
-          if [ -n "$dropped" ]; then
-            echo "::error::The new visibility.json drops these entries: $dropped. The key cannot see these sets now, or the model does not have them. Edit the baseline by hand."
+          sets=$(jq -c -n --slurpfile old "$committed" --slurpfile new "$new" --slurpfile model internal/model/data/v7.json '
+            [$model[0].entities[].terraformName] as $names
+            | ($old[0] - $new[0]) as $dropped
+            | {
+                drift: [$dropped[] | select(IN($names[]))],
+                gone: [$dropped[] | select(IN($names[]) | not)],
+                added: ($new[0] - $old[0])
+              }')
+          drift=$(jq -r '.drift | join(", ")' <<< "$sets")
+          if [ -n "$drift" ]; then
+            echo "::error::The new visibility.json drops entries for entities that are still in the model: $drift. This is drift, which compare mode must fail on. Examine the logs of both test runs."
             exit 1
           fi
-          added=$(jq -r -n --slurpfile old "$committed" --slurpfile new "$new" '$new[0] - $old[0] | map("- `\(.)`") | join("\n")')
+          gone=$(jq -r '.gone | map("- `\(.)`") | join("\n")' <<< "$sets")
+          added=$(jq -r '.added | map("- `\(.)`") | join("\n")' <<< "$sets")
           cp "$new" "$committed"
           npx prettier@"${PRETTIER_VERSION}" --write "$committed"
           if git diff --quiet -- "$committed"; then
@@ -125,8 +136,16 @@ jobs:
               echo "The weekly conformance run found sets that the CI key can now see. This pull request adds them to the baseline:"
               echo
               echo "$added"
-            else
-              echo "This pull request writes the baseline again. It adds no sets."
+              echo
+            fi
+            if [ -n "$gone" ]; then
+              echo "The model no longer has these entities, so this pull request removes them from the baseline:"
+              echo
+              echo "$gone"
+              echo
+            fi
+            if [ -z "$added$gone" ]; then
+              echo "This pull request writes the baseline again. It adds and removes no sets."
             fi
           } > "$RUNNER_TEMP/pr-body.md"
           echo "changed=true" >> "$GITHUB_OUTPUT"
