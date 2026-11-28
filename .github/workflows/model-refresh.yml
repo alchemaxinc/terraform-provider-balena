@@ -70,8 +70,8 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: "go.mod"
-          # A saved cache can change the files that a later job runs. These jobs read new data or hold a key, so
-          # they use no cache.
+          # A cache that a job saves can change the files that a later job runs. These jobs read new data, so they
+          # use no cache.
           cache: false
 
       - name: Validate the new model
@@ -104,13 +104,14 @@ jobs:
             exit 1
           fi
 
-  propose:
+  classify:
     runs-on: ubuntu-latest
     needs: build-model
-    # Only `main` can use this environment.
-    environment: housekeeping
     permissions:
       contents: read
+    outputs:
+      class: ${{ steps.classify.outputs.class }}
+      title: ${{ steps.classify.outputs.title }}
     steps:
       - *checkout-code
       - *setup-go
@@ -157,20 +158,20 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Terraform
-        if: &proposing env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking')
+        if: &proposal-needed env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking')
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
 
       - name: Generate and format docs
-        if: *proposing
+        if: *proposal-needed
         run: |
           go install "github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v${TFPLUGINDOCS_VERSION}"
           "$(go env GOPATH)/bin/tfplugindocs" generate --provider-name=balena
           npx prettier@"${PRETTIER_VERSION}" --write docs/ internal/model/data/
 
       - name: Write the pull request body
-        if: *proposing
+        if: *proposal-needed
         env:
           SDK_VERSION: ${{ needs.build-model.outputs.sdk-version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -191,17 +192,59 @@ jobs:
             fi
             echo
             echo "</details>"
-          } > "$RUNNER_TEMP/pr-body.md"
+          } > pr-body.md
+
+      - name: Upload the proposal
+        if: *proposal-needed
+        uses: actions/upload-artifact@v7
+        with:
+          name: proposal
+          path: |
+            docs/
+            internal/model/data/schema-versions.json
+            internal/model/data/v7.json
+            pr-body.md
+          if-no-files-found: error
+
+  propose:
+    runs-on: ubuntu-latest
+    needs: [build-model, classify]
+    if: >-
+      ((inputs.mode || 'normal') == 'normal'
+      && (needs.classify.outputs.class == 'additive' || needs.classify.outputs.class == 'breaking'))
+      || inputs.mode == 'rehearsal'
+    # Only `main` can use this environment.
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - *checkout-code
+
+      - name: Download the proposal
+        if: &proposing env.MODE == 'normal' && (needs.classify.outputs.class == 'additive' || needs.classify.outputs.class == 'breaking')
+        uses: actions/download-artifact@v8
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal
+
+      - name: Apply the proposal
+        if: *proposing
+        run: |
+          src="$RUNNER_TEMP/proposal"
+          test -d "$src/docs"
+          rm -rf docs
+          cp -R "$src/docs" docs
+          cp "$src/internal/model/data/v7.json" "$src/internal/model/data/schema-versions.json" internal/model/data/
 
       # The provider does not embed this file (see internal/model/embed.go).
       - name: Write the rehearsal file
         if: &rehearsal env.MODE == 'rehearsal'
         run: echo "$GITHUB_RUN_ID" > internal/model/data/REHEARSAL
 
-      # The steps above run the new model. The App token comes after them, so they cannot read it.
+      # This job holds the App key. It runs no code that parses the new model, and only commits the files that
+      # classify made.
       - name: Create temporary GitHub App Token
         id: app
-        if: env.MODE == 'rehearsal' || (env.MODE == 'normal' && (steps.classify.outputs.class == 'additive' || steps.classify.outputs.class == 'breaking'))
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
@@ -215,7 +258,7 @@ jobs:
       # A breaking change waits for a person. Auto-merge goes off before the push, so the new commit cannot merge
       # without review.
       - name: Disable auto-merge
-        if: env.MODE == 'normal' && steps.classify.outputs.class == 'breaking'
+        if: env.MODE == 'normal' && needs.classify.outputs.class == 'breaking'
         env: &gh-env
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
@@ -237,15 +280,15 @@ jobs:
             docs/
             internal/model/data/schema-versions.json
             internal/model/data/v7.json
-          commit-message: ${{ steps.classify.outputs.title }}
-          title: ${{ steps.classify.outputs.title }}
-          body-path: ${{ runner.temp }}/pr-body.md
+          commit-message: ${{ needs.classify.outputs.title }}
+          title: ${{ needs.classify.outputs.title }}
+          body-path: ${{ runner.temp }}/proposal/pr-body.md
           sign-commits: true
 
       # Auto-merge goes on after the push. Before the push, the branch can hold an older breaking commit that has
       # passed its checks.
       - name: Enable auto-merge
-        if: env.MODE == 'normal' && steps.classify.outputs.class == 'additive' && steps.pr.outputs.pull-request-number != ''
+        if: env.MODE == 'normal' && needs.classify.outputs.class == 'additive' && steps.pr.outputs.pull-request-number != ''
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
