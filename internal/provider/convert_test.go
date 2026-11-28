@@ -78,7 +78,7 @@ func TestToTerraformNull(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !got.IsNull() || !got.Type(nil).Equal(attrType(f)) {
+			if !got.IsNull() || !got.Type(t.Context()).Equal(attrType(f)) {
 				t.Fatalf("got %v", got)
 			}
 		})

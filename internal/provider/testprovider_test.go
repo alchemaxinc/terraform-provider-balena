@@ -316,7 +316,7 @@ func (p legacyApplicationProvider) Configure(context.Context, provider.Configure
 }
 
 func (p legacyApplicationProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{func() resource.Resource { return legacyApplication{id: p.id} }}
+	return []func() resource.Resource{func() resource.Resource { return legacyApplication(p) }}
 }
 
 func (p legacyApplicationProvider) DataSources(context.Context) []func() datasource.DataSource {
