@@ -235,3 +235,44 @@ data "balena_device_type" "test" {
 		t.Errorf("no warning names logo, warnings: %q", f.log.warnings())
 	}
 }
+
+func TestDataSourceSelectOnlyRejectedField(t *testing.T) {
+	f := newEngineFixture(t)
+	f.srv.RejectSelect("device_type", "logo")
+
+	resource.UnitTest(t, dataSourceTest(f, `
+data "balena_device_type" "test" {
+  filter = { slug = "raspberrypi5" }
+  select = ["logo"]
+}
+`, resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckNoResourceAttr("data.balena_device_type.test", "slug"),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.test", "name"),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.test", "logo"),
+	), nil))
+
+	if !f.warned("logo") {
+		t.Errorf("no warning names logo, warnings: %q", f.log.warnings())
+	}
+}
+
+func TestDataSourceSelectEmpty(t *testing.T) {
+	f := newEngineFixture(t)
+
+	resource.UnitTest(t, dataSourceTest(f, `
+data "balena_device_type" "test" {
+  filter = { slug = "raspberrypi5" }
+  select = []
+}
+`, resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr("data.balena_device_type.test", "id", strconv.FormatInt(f.deviceType, 10)),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.test", "slug"),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.test", "name"),
+	), nil))
+
+	for _, q := range f.queries("device_type") {
+		if q.Get("$select") != "id" {
+			t.Errorf("query %v does not have $select=id", q)
+		}
+	}
+}

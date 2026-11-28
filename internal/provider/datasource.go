@@ -99,7 +99,11 @@ func (d *entityDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	var row map[string]any
 	rejected, err := d.rejected.withReadFallback(ctx, d.client, d.entity, func(offered []string) error {
 		var fetchErr error
-		row, fetchErr = lookup.fetch(ctx, d.client, d.entity.TerraformName, narrow(offered, wanted))
+		fields := narrow(offered, wanted)
+		if len(fields) == 0 {
+			fields = []string{d.entity.FirstField().APIName}
+		}
+		row, fetchErr = lookup.fetch(ctx, d.client, d.entity.TerraformName, fields)
 		return fetchErr
 	})
 	if len(rejected) > 0 {
@@ -110,7 +114,7 @@ func (d *entityDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 
-	values, diags := d.rowValues(row)
+	values, diags := d.rowValues(row, wanted)
 	resp.Diagnostics.Append(diags...)
 	if id, ok := lookup.id(); ok {
 		if _, found := values[ATTR_ID]; !found {
@@ -180,12 +184,14 @@ func (d *entityDataSource) stateValue(ctx context.Context, values map[string]att
 	return tftypes.NewValue(objType, attrs), nil
 }
 
-func (d *entityDataSource) rowValues(row map[string]any) (map[string]attr.Value, diag.Diagnostics) {
+// rowValues converts the fields of the row. When wanted is not nil, a field outside it stays null, even if the API
+// returned it. The id always comes from the row, because it is the key of the data source.
+func (d *entityDataSource) rowValues(row map[string]any, wanted []string) (map[string]attr.Value, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	values := make(map[string]attr.Value, len(d.entity.Fields)+3)
 	for _, f := range d.entity.Fields {
 		raw, ok := row[f.APIName]
-		if !ok {
+		if !ok || (wanted != nil && f.TerraformName != ATTR_ID && !slices.Contains(wanted, f.APIName)) {
 			continue
 		}
 		v, err := toTerraform(d.entity.TerraformName, f, raw)
