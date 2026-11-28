@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	// MAX_BACKOFF_STEPS caps the exponential backoff, in multiples of backoffUnit.
+	// MAX_BACKOFF_STEPS caps the exponential backoff, in multiples of backoffUnit, so a long outage does not stall a run.
 	MAX_BACKOFF_STEPS = 30
 )
 

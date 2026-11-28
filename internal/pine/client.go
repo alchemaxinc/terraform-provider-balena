@@ -14,10 +14,14 @@ import (
 )
 
 const (
-	DEFAULT_BASE_URL     = "https://api.balena-cloud.com"
+	// DEFAULT_BASE_URL is the production Balena Cloud API, used when New gets an empty base URL.
+	DEFAULT_BASE_URL = "https://api.balena-cloud.com"
+	// DEFAULT_HTTP_TIMEOUT bounds a single attempt so a stuck connection cannot hang a Terraform run.
 	DEFAULT_HTTP_TIMEOUT = 60 * time.Second
-	DEFAULT_MAX_RETRIES  = 5
-	DEFAULT_PAGE_SIZE    = 1000
+	// DEFAULT_MAX_RETRIES allows enough backoff to ride out a short Pine outage or rate limit.
+	DEFAULT_MAX_RETRIES = 5
+	// DEFAULT_PAGE_SIZE is the page length List requests, which Pine accepts as a safe $top value.
+	DEFAULT_PAGE_SIZE = 1000
 )
 
 // Client talks to one Pine API root with one bearer token.
