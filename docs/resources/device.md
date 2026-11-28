@@ -3,21 +3,29 @@
 page_title: "balena_device Resource - balena"
 subcategory: ""
 description: |-
-  Manages the name, the release and the host OS of an existing Balena device. A device joins Balena when it is provisioned, so creating this resource takes over a device and destroying it leaves the device untouched.
+  Manages a Balena device. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_device (Resource)
 
-Manages the name, the release and the host OS of an existing Balena device. A device joins Balena when it is provisioned, so creating this resource takes over a device and destroying it leaves the device untouched.
+Manages a Balena device. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_device" "gateway" {
-  uuid           = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"
-  device_name    = "gateway-1"
-  pinned_release = "f2a97d4338b09ef613a17961f4fafbc2"
-  os_version     = "6.0.10+rev1"
+data "balena_device" "existing" {
+  filter = {
+    uuid = "0123456789abcdef0123456789abcdef"
+  }
+}
+
+import {
+  to = balena_device.existing
+  id = data.balena_device.existing.id
+}
+
+resource "balena_device" "existing" {
+  device_name = "kitchen-sensor"
 }
 ```
 
@@ -25,16 +33,65 @@ resource "balena_device" "gateway" {
 
 ## Schema
 
-### Required
-
-- `uuid` (String) UUID of the device.
-
 ### Optional
 
-- `device_name` (String) Name of the device. When null, the device keeps its current name.
-- `os_version` (String) Version of the host OS release that should operate the device, for example `6.0.10+rev1`. A new version starts a host OS update, and the device reboots at its end. The API refuses a downgrade. When null, the device keeps its current host OS release.
-- `pinned_release` (String) Commit of the release that the device is pinned to. The release must be successful and belong to the fleet of the device. When null, the device tracks the release of its fleet.
+- `belongs_to__application` (Number) reference. Nullable. References application.
+- `belongs_to__user` (Number) reference. Nullable. References user.
+- `custom_latitude` (String) Short Text. Nullable.
+- `custom_longitude` (String) Short Text. Nullable.
+- `device_name` (String) Short Text.
+- `is_accessible_by_support_until__date` (String) Date Time. Nullable.
+- `is_active` (Boolean) Boolean.
+- `is_locked_until__date` (String) Date Time. Nullable.
+- `is_managed_by__service_instance` (Number) reference. Nullable. References service_instance.
+- `is_of__device_type` (Number) reference. References device_type.
+- `is_pinned_on__release` (Number) reference. Nullable. References release.
+- `is_web_accessible` (Boolean) Boolean.
+- `local_id` (String) Short Text. Nullable.
+- `note` (String) Text. Nullable.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `should_be_managed_by__release` (Number) reference. Nullable. References release.
+- `should_be_operated_by__release` (Number) reference. Nullable. References release.
+- `uuid` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier of the device.
+- `actor` (Number) reference. Read-only. References actor.
+- `api_heartbeat_state` (String) enum. Read-only. One of: online, offline, timeout, unknown.
+- `changed_api_heartbeat_state_on__date` (String) Date Time. Nullable. Read-only.
+- `cpu_id` (String) Short Text. Nullable. Read-only.
+- `cpu_temp` (Number) Integer. Nullable. Read-only.
+- `cpu_usage` (Number) Integer. Nullable. Read-only.
+- `created_at` (String) Date Time. Read-only.
+- `download_progress` (Number) Integer. Nullable. Read-only.
+- `id` (Number) Integer. Read-only.
+- `ip_address` (String) Short Text. Nullable. Read-only.
+- `is_connected_to_vpn` (Boolean) Boolean. Read-only.
+- `is_frozen` (Boolean) Boolean. Read-only.
+- `is_online` (Boolean) Boolean. Read-only.
+- `is_running__release` (Number) reference. Nullable. References release. Read-only.
+- `is_undervolted` (Boolean) Boolean. Read-only.
+- `last_connectivity_event` (String) Date Time. Nullable. Read-only.
+- `last_update_status_event` (String) Date Time. Nullable. Read-only.
+- `last_vpn_event` (String) Date Time. Nullable. Read-only.
+- `latitude` (String) Short Text. Nullable. Read-only.
+- `location` (String) Text. Nullable. Read-only.
+- `longitude` (String) Short Text. Nullable. Read-only.
+- `mac_address` (String) Short Text. Nullable. Read-only.
+- `memory_total` (Number) Integer. Nullable. Read-only.
+- `memory_usage` (Number) Integer. Nullable. Read-only.
+- `modified_at` (String) Date Time. Read-only.
+- `os_variant` (String) Short Text. Nullable. Read-only.
+- `os_version` (String) Short Text. Nullable. Read-only.
+- `overall_progress` (Number) Integer. Nullable. Read-only.
+- `overall_status` (String) Short Text. Read-only.
+- `provisioning_progress` (Number) Integer. Nullable. Read-only.
+- `provisioning_state` (String) Short Text. Nullable. Read-only.
+- `public_address` (String) Short Text. Nullable. Read-only.
+- `should_be_running__release` (Number) reference. Nullable. Read-only. References release.
+- `status` (String) Short Text. Nullable. Read-only.
+- `storage_block_device` (String) Short Text. Nullable. Read-only.
+- `storage_total` (Number) Integer. Nullable. Read-only.
+- `storage_usage` (Number) Integer. Nullable. Read-only.
+- `supervisor_version` (String) Short Text. Nullable. Read-only.
+- `update_status` (String) enum. Nullable. One of: rejected, downloading, downloaded, applying changes, aborted, done. Read-only.

@@ -3,21 +3,32 @@
 page_title: "balena_application Resource - balena"
 subcategory: ""
 description: |-
-  Manages a Balena application (fleet).
+  Manages a Balena application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_application (Resource)
 
-Manages a Balena application (fleet).
+Manages a Balena application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_application" "my_fleet" {
-  app_name        = "my-iot-fleet"
-  device_type     = "raspberrypi4-64"
-  organization_id = 123456
-  is_public       = false
+data "balena_organization" "main" {
+  filter = {
+    handle = "my-organization"
+  }
+}
+
+data "balena_device_type" "pi" {
+  filter = {
+    slug = "raspberrypi4-64"
+  }
+}
+
+resource "balena_application" "fleet" {
+  app_name            = "my-fleet"
+  organization        = data.balena_organization.main.id
+  is_for__device_type = data.balena_device_type.pi.id
 }
 ```
 
@@ -25,18 +36,27 @@ resource "balena_application" "my_fleet" {
 
 ## Schema
 
-### Required
-
-- `app_name` (String) Name of the application.
-- `device_type` (String) Device type for the application (e.g. raspberrypi4-64).
-- `organization_id` (Number) ID of the organization that owns this application.
-
 ### Optional
 
-- `is_public` (Boolean) Whether the application is publicly visible. Can be toggled. Defaults to the value returned by the API on creation.
+- `app_name` (String) Text.
+- `application_type` (Number) reference. References application_type.
+- `is_accessible_by_support_until__date` (String) Date Time. Nullable.
+- `is_archived` (Boolean) Boolean.
+- `is_for__device_type` (Number) reference. References device_type.
+- `is_of__class` (String) enum. One of: fleet, block, app.
+- `is_public` (Boolean) Boolean.
+- `is_stored_at__repository_url` (String) Text. Nullable.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `organization` (Number) reference. References organization.
+- `should_be_running__release` (Number) reference. Nullable. References release.
+- `should_track_latest_release` (Boolean) Boolean.
+- `slug` (String) Short Text.
+- `uuid` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier of the application.
-- `is_archived` (Boolean) Whether the application is archived. This attribute is read-only; archive/unarchive an application via the Balena dashboard or API.
-- `slug` (String) Slug of the application (org/name).
+- `actor` (Number) reference. Read-only. References actor.
+- `created_at` (String) Date Time. Read-only.
+- `id` (Number) Integer. Read-only.
+- `is_discoverable` (Boolean) Boolean. Read-only.
+- `is_host` (Boolean) Boolean. Read-only.

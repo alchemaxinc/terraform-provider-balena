@@ -3,11 +3,13 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strconv"
 	"time"
 
-	"github.com/alchemaxinc/terraform-provider-balena/internal/balena"
+	"github.com/alchemaxinc/terraform-provider-balena/internal/model"
+	"github.com/alchemaxinc/terraform-provider-balena/internal/pine"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -21,7 +23,9 @@ var _ provider.Provider = &BalenaProvider{}
 
 // BalenaProvider is the Terraform provider implementation.
 type BalenaProvider struct {
-	version string
+	version  string
+	model    *model.Model
+	rejected *rejectedFields
 }
 
 // BalenaProviderModel describes the provider data model.
@@ -35,7 +39,11 @@ type BalenaProviderModel struct {
 // New returns a provider factory function.
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
-		return &BalenaProvider{version: version}
+		m, err := model.Load()
+		if err != nil {
+			panic(fmt.Errorf("the embedded Balena model is broken, rebuild the provider: %w", err))
+		}
+		return &BalenaProvider{version: version, model: m, rejected: &rejectedFields{}}
 	}
 }
 
@@ -46,7 +54,7 @@ func (p *BalenaProvider) Metadata(_ context.Context, _ provider.MetadataRequest,
 
 func (p *BalenaProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "The Balena provider manages Balena Cloud resources via the Balena API.",
+		Description: "The Balena provider builds every resource and data source from the Balena Cloud v7 model. Each entity of the model has a data source, and each writable entity also has a resource.",
 		Attributes: map[string]schema.Attribute{
 			"api_token": schema.StringAttribute{
 				Description: "Balena Cloud API token. May also be set via the BALENA_API_TOKEN environment variable.",
@@ -95,17 +103,20 @@ func (p *BalenaProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		apiURL = config.APIURL.ValueString()
 	}
 
-	opts := []balena.ClientOption{}
+	opts := []pine.Option{}
 	if timeoutSecs := resolveInt64Setting(config.HTTPTimeoutSeconds, "BALENA_HTTP_TIMEOUT_SECONDS"); timeoutSecs > 0 {
-		opts = append(opts, balena.WithTimeout(time.Duration(timeoutSecs)*time.Second))
+		opts = append(opts, pine.WithTimeout(time.Duration(timeoutSecs)*time.Second))
 	}
 	if maxRetries := resolveInt64Setting(config.MaxRetries, "BALENA_MAX_RETRIES"); maxRetries >= 0 {
-		opts = append(opts, balena.WithMaxRetries(int(maxRetries)))
+		opts = append(opts, pine.WithMaxRetries(int(maxRetries)))
 	}
 
 	tflog.Debug(ctx, "Creating Balena API client", map[string]interface{}{"api_url": apiURL})
 
-	client := balena.NewClient(apiURL, apiToken, p.version, opts...)
+	if apiURL == "" {
+		apiURL = pine.DEFAULT_BASE_URL
+	}
+	client := pine.New(apiURL, p.model.Source.APIVersion, apiToken, "terraform-provider-balena/"+p.version, opts...)
 	resp.DataSourceData = client
 	resp.ResourceData = client
 }
@@ -126,37 +137,19 @@ func resolveInt64Setting(v types.Int64, envVar string) int64 {
 }
 
 func (p *BalenaProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
-		NewApplicationResource,
-		NewApplicationEnvVarResource,
-		NewApplicationConfigVarResource,
-		NewApplicationProfileResource,
-		NewApplicationProfileCatalogResource,
-		NewApplicationServiceEnvVarResource,
-		NewApplicationTagResource,
-		NewDeviceResource,
-		NewDeviceConfigVarResource,
-		NewDeviceEnvVarResource,
-		NewDeviceProfileOverrideResource,
-		NewDeviceServiceEnvVarResource,
-		NewDeviceTagResource,
-		NewImageEnvVarResource,
-		NewImageProfileResource,
-		NewOrganizationResource,
-		NewReleaseTagResource,
-		NewSSHKeyResource,
-		NewServiceLabelResource,
+	var out []func() resource.Resource
+	for _, e := range p.model.Entities {
+		if e.IsResource() {
+			out = append(out, newEntityResource(e, p.model, p.rejected))
+		}
 	}
+	return out
 }
 
 func (p *BalenaProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{
-		NewApplicationDataSource,
-		NewDeviceDataSource,
-		NewOrganizationDataSource,
-		NewReleaseDataSource,
-		NewReleaseImageDataSource,
-		NewServiceDataSource,
-		NewServiceInstallDataSource,
+	var out []func() datasource.DataSource
+	for _, e := range p.model.Entities {
+		out = append(out, newEntityDataSource(e, p.model, p.rejected))
 	}
+	return out
 }
