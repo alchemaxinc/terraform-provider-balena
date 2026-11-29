@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -73,6 +74,14 @@ func toTerraform(entity string, f model.Field, v any) (attr.Value, error) {
 	case model.KIND_INTEGER:
 		if ref, ok := v.(map[string]any); ok {
 			v = ref["__id"]
+		}
+		// Pine sends Big Integer and Big Serial values as strings, because they can exceed the range of a JSON number.
+		if s, ok := v.(string); ok && (f.DeclaredType == "Big Integer" || f.DeclaredType == "Big Serial") {
+			i, err := strconv.ParseInt(s, 10, 64)
+			if err != nil {
+				return nil, mismatch(entity, f, v)
+			}
+			return types.Int64Value(i), nil
 		}
 		n, ok := v.(float64)
 		if !ok || n != math.Trunc(n) || math.IsInf(n, 0) {

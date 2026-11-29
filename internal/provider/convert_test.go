@@ -25,6 +25,17 @@ func TestToTerraformReference(t *testing.T) {
 	}
 }
 
+func TestToTerraformBigInteger(t *testing.T) {
+	f := model.Field{TerraformName: "image_size", DeclaredType: "Big Integer", Kind: model.KIND_INTEGER}
+	got, err := toTerraform("image", f, "9007199254740993")
+	if err != nil || !got.Equal(types.Int64Value(9007199254740993)) {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	if _, err := toTerraform("image", f, "12.5"); err == nil {
+		t.Error("a string that is not a whole number converted")
+	}
+}
+
 func TestToTerraformJSON(t *testing.T) {
 	f := model.Field{TerraformName: "meta", Kind: model.KIND_JSON}
 	got, err := toTerraform("device", f, map[string]any{"a": 1.0})
