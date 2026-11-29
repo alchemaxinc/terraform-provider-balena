@@ -4,6 +4,7 @@ package pine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -232,6 +233,9 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 		req.Header[http.CanonicalHeaderKey(k)] = vs
 	}
 	resp, err := req.Execute(method, path)
+	if errors.Is(err, errRetryWaitTooLong) {
+		return nil, fmt.Errorf("%s %s: HTTP %d: %w", method, withoutQuery(path), resp.StatusCode(), err)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("executing request: %w", redactURL(err))
 	}

@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -34,11 +35,32 @@ func TestRetryAfter(t *testing.T) {
 		{"0", 0, 0},
 		{"garbage", 0, 0},
 		{"", 0, 0},
+		{"600", 10 * time.Minute, 10 * time.Minute},
 	} {
 		got, err := retryAfter(nil, header(tc.value))
 		if err != nil || got < tc.min || got > tc.max {
 			t.Errorf("Retry-After %q: wait = %v, err = %v, want %v to %v", tc.value, got, err, tc.min, tc.max)
 		}
+	}
+}
+
+func TestLongRetryAfterFailsAtOnce(t *testing.T) {
+	var calls int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.Header().Set("Retry-After", "3600")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL, "v7", "tok", "ua", WithRetryWait(time.Millisecond))
+	start := time.Now()
+	_, err := c.Get(context.Background(), "application", 7, nil)
+	if err == nil || !strings.Contains(err.Error(), "GET /v7/application(7): HTTP 429") || !strings.Contains(err.Error(), "1h0m0s") {
+		t.Fatalf("err = %v", err)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 || time.Since(start) > 5*time.Second {
+		t.Errorf("calls = %d after %v, want one call and no wait", got, time.Since(start))
 	}
 }
 
