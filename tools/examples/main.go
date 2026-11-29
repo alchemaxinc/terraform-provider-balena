@@ -1,6 +1,6 @@
 // Command examples writes the Terraform examples that tfplugindocs puts in the docs: a data source example for every
 // entity of the model, and a resource and import example for every resource. A file without GENERATED_HEADER as its
-// first line is hand-written. The command never touches it, and writes no other example for that entity.
+// first line is hand-written. The command never touches it, and keeps no generated example in its directory.
 package main
 
 import (
@@ -45,13 +45,15 @@ func run(root string, m *model.Model) error {
 			}
 		}
 	}
+	for path := range files {
+		if handWritten(filepath.Dir(path)) {
+			delete(files, path)
+		}
+	}
 	if err := removeStale(root, files); err != nil {
 		return err
 	}
 	for path, text := range files {
-		if handWritten(filepath.Dir(path)) {
-			continue
-		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err
 		}

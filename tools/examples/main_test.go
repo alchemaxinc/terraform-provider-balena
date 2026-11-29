@@ -85,7 +85,12 @@ func TestRunKeepsHandWrittenAndRemovesStale(t *testing.T) {
 	root := t.TempDir()
 	hand := filepath.Join(root, "resources", "balena_application", "resource.tf")
 	stale := filepath.Join(root, "resources", "balena_gone", "resource.tf")
-	for path, text := range map[string]string{hand: "resource \"balena_application\" \"fleet\" {}\n", stale: GENERATED_HEADER + "\n"} {
+	besideHand := filepath.Join(root, "resources", "balena_application", "import-by-string-id.tf")
+	for path, text := range map[string]string{
+		hand:       "resource \"balena_application\" \"fleet\" {}\n",
+		stale:      GENERATED_HEADER + "\n",
+		besideHand: GENERATED_HEADER + "\n",
+	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -100,8 +105,8 @@ func TestRunKeepsHandWrittenAndRemovesStale(t *testing.T) {
 	if got := read(t, hand); got != "resource \"balena_application\" \"fleet\" {}\n" {
 		t.Errorf("hand-written example changed:\n%s", got)
 	}
-	if _, err := os.Stat(filepath.Join(root, "resources", "balena_application", "import-by-string-id.tf")); err == nil {
-		t.Error("an import example was written next to a hand-written example")
+	if _, err := os.Stat(besideHand); err == nil {
+		t.Error("a generated example is left next to a hand-written example")
 	}
 	if _, err := os.Stat(filepath.Dir(stale)); err == nil {
 		t.Error("the stale example directory is still there")
