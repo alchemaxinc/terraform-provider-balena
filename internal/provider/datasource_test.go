@@ -3,6 +3,7 @@
 package provider
 
 import (
+	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+const FILTER_SECRET = "s3cr3t-value"
 
 // queries returns the decoded query of each GET on the collection of entity.
 func (f *engineFixture) queries(entity string) []url.Values {
@@ -129,7 +132,7 @@ func TestDataSourceNoMatch(t *testing.T) {
 data "balena_device_type" "test" {
   filter = { slug = "missing" }
 }
-`, nil, regexp.MustCompile(`no device_type matched.*slug eq 'missing'`)))
+`, nil, regexp.MustCompile(`no\s+device_type\s+matched\s+the\s+filter\s+on\s+slug`)))
 }
 
 func TestDataSourceTwoMatches(t *testing.T) {
@@ -141,6 +144,62 @@ data "balena_device_type" "test" {
   filter = { name = "Raspberry Pi 5" }
 }
 `, nil, regexp.MustCompile(`more than one`)))
+}
+
+func TestDataSourceErrorsHideFilterValues(t *testing.T) {
+	for name, c := range map[string]struct {
+		seed  func(f *engineFixture)
+		attrs string
+		want  string
+	}{
+		"no row": {
+			attrs: `filter = { slug = "` + FILTER_SECRET + `" }`,
+			want:  `no\s+device_type\s+matched\s+the\s+filter\s+on\s+slug`,
+		},
+		"no row for odata_filter": {
+			attrs: `odata_filter = "slug eq '` + FILTER_SECRET + `'"`,
+			want:  `no\s+device_type\s+matched\s+the\s+odata_filter`,
+		},
+		"two rows": {
+			seed: func(f *engineFixture) {
+				f.srv.Seed("device_type", map[string]any{"slug": "first", "name": FILTER_SECRET})
+				f.srv.Seed("device_type", map[string]any{"slug": "second", "name": FILTER_SECRET})
+			},
+			attrs: `filter = { name = "` + FILTER_SECRET + `" }`,
+			want:  `more\s+than\s+one\s+device_type\s+matched\s+the\s+filter\s+on\s+name`,
+		},
+		"invalid value": {
+			attrs: `filter = { is_private = "` + FILTER_SECRET + `" }`,
+			want:  `filter\s+value\s+of\s+"is_private"\s+is\s+not\s+a\s+valid\s+boolean`,
+		},
+		"API error": {
+			seed: func(f *engineFixture) {
+				f.srv.FailNext(http.MethodGet, "device_type", http.StatusInternalServerError, 5)
+			},
+			attrs: `filter = { slug = "` + FILTER_SECRET + `" }`,
+			want:  `GET\s+/v7/device_type:\s+HTTP\s+500`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newEngineFixture(t)
+			if c.seed != nil {
+				c.seed(f)
+			}
+
+			resource.UnitTest(t, dataSourceTest(f, "data \"balena_device_type\" \"test\" {\n  "+c.attrs+"\n}\n", nil,
+				regexp.MustCompile(c.want)))
+
+			errs := f.log.errors()
+			if len(errs) == 0 {
+				t.Fatal("the provider gave no error diagnostic")
+			}
+			for _, e := range errs {
+				if strings.Contains(e, FILTER_SECRET) {
+					t.Errorf("error %q shows the filter value", e)
+				}
+			}
+		})
+	}
 }
 
 func TestDataSourceSelectorRules(t *testing.T) {

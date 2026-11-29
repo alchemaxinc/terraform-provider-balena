@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -239,12 +240,14 @@ func narrow(offered, wanted []string) []string {
 	return out
 }
 
-// lookup is the one way that a configuration finds its row.
+// lookup is the one way that a configuration finds its row. Its errors name the fields of a filter, but never the
+// values, because a value can be a secret.
 type lookup struct {
 	kind   string
 	entity string
 	rowID  *int64
 	filter string
+	keys   []string
 }
 
 func (l lookup) id() (int64, bool) {
@@ -264,11 +267,18 @@ func (l lookup) fetch(ctx context.Context, c *pine.Client, resource string, sele
 	}
 	switch len(rows) {
 	case 0:
-		return nil, fmt.Errorf("no %s matched the filter %s", l.entity, l.filter)
+		return nil, fmt.Errorf("no %s matched %s", l.entity, l.selector())
 	case 1:
 		return rows[0], nil
 	}
-	return nil, fmt.Errorf("more than one %s matched the filter %s. Make the filter match one row", l.entity, l.filter)
+	return nil, fmt.Errorf("more than one %s matched %s. Make the filter match one row", l.entity, l.selector())
+}
+
+func (l lookup) selector() string {
+	if l.kind == ATTR_FILTER {
+		return "the " + ATTR_FILTER + " on " + strings.Join(l.keys, ", ")
+	}
+	return "the " + l.kind
 }
 
 // lookup checks that exactly one selector is set, and builds the query for it.
@@ -301,7 +311,9 @@ func (d *entityDataSource) lookup(config map[string]attr.Value) (lookup, error) 
 	case ATTR_ODATA_FILTER:
 		l.filter = odata.ValueString()
 	default:
-		terms, err := d.filterTerms(filter)
+		elems := filter.Elements()
+		l.keys = slices.Sorted(maps.Keys(elems))
+		terms, err := d.filterTerms(l.keys, elems)
 		if err != nil {
 			return l, err
 		}
@@ -317,14 +329,7 @@ func selectorNames(e model.Entity) string {
 	return ATTR_FILTER + " and " + ATTR_ODATA_FILTER
 }
 
-func (d *entityDataSource) filterTerms(filter basetypes.MapValue) ([]string, error) {
-	elems := filter.Elements()
-	keys := make([]string, 0, len(elems))
-	for k := range elems {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-
+func (d *entityDataSource) filterTerms(keys []string, elems map[string]attr.Value) ([]string, error) {
 	terms := make([]string, 0, len(keys))
 	for _, key := range keys {
 		f, ok := d.entity.FieldByTerraformName(key)
@@ -358,8 +363,8 @@ func filterValue(f model.Field, s string) (any, error) {
 		return s, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("the filter value %q of %q is not a valid %s: %s",
-			s, f.TerraformName, strings.ToLower(f.Kind), err)
+		// A filter value can be a secret, so the message leaves out the value and the parse error, which repeats it.
+		return nil, fmt.Errorf("the filter value of %q is not a valid %s", f.TerraformName, strings.ToLower(f.Kind))
 	}
 	return v, nil
 }

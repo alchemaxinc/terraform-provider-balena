@@ -85,11 +85,19 @@ func (l *diagnosticLog) add(diags []*tfprotov6.Diagnostic) {
 }
 
 func (l *diagnosticLog) warnings() []string {
+	return l.messages(tfprotov6.DiagnosticSeverityWarning)
+}
+
+func (l *diagnosticLog) errors() []string {
+	return l.messages(tfprotov6.DiagnosticSeverityError)
+}
+
+func (l *diagnosticLog) messages(severity tfprotov6.DiagnosticSeverity) []string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var out []string
 	for _, d := range l.diags {
-		if d.Severity == tfprotov6.DiagnosticSeverityWarning {
+		if d.Severity == severity {
 			out = append(out, d.Summary+": "+d.Detail)
 		}
 	}
