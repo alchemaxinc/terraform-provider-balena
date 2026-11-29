@@ -15,6 +15,7 @@ env:
   PRETTIER_VERSION: "3.3.3"
   COMMITLINT_CLI_VERSION: "20.2.0"
   TFPLUGINDOCS_VERSION: "0.24.0"
+  ACTIONLINT_VERSION: "1.7.12"
 
 jobs:
   install-commitlint:
@@ -144,7 +145,8 @@ jobs:
         run: go run ./tools/examples
 
       - name: Generate docs
-        run: $(go env GOPATH)/bin/tfplugindocs generate --provider-name=balena
+        run: |
+          "$(go env GOPATH)/bin/tfplugindocs" generate --provider-name=balena
 
       - name: Format docs
         run: npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
@@ -156,6 +158,16 @@ jobs:
             echo "::error::Provider docs or examples are stale. Run 'make docs' and commit the result."
             exit 1
           fi
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout-code
+      - *setup-go
+
+      # The runner image has shellcheck, and actionlint runs it on every run: block.
+      - name: Run actionlint
+        run: go run "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
 
   check-provider-version:
     runs-on: ubuntu-latest
@@ -172,7 +184,7 @@ jobs:
   lint-passed:
     runs-on: ubuntu-latest
     if: always()
-    needs: [run-commitlint, run-prettier, go-lint, validate-examples, check-docs, check-provider-version]
+    needs: [run-commitlint, run-prettier, go-lint, validate-examples, check-docs, actionlint, check-provider-version]
     steps:
       - name: Verify all jobs passed or were skipped
         run: |
@@ -182,6 +194,7 @@ jobs:
             "${{ needs.go-lint.result }}"
             "${{ needs.validate-examples.result }}"
             "${{ needs.check-docs.result }}"
+            "${{ needs.actionlint.result }}"
             "${{ needs.check-provider-version.result }}"
           )
           for result in "${results[@]}"; do
