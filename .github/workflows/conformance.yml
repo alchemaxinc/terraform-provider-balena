@@ -87,14 +87,13 @@ jobs:
           path: internal/model/data/visibility.json
           if-no-files-found: error
 
-  update-baseline:
+  prepare-baseline:
     runs-on: ubuntu-latest
     needs: check
-    # Only `main` can use the housekeeping environment, so the job skips on other branches.
-    if: github.ref == 'refs/heads/main'
-    environment: housekeeping
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.baseline.outputs.changed }}
     steps:
       - *checkout-code
 
@@ -152,12 +151,43 @@ jobs:
             if [ -z "$added$gone" ]; then
               echo "This pull request writes the baseline again. It adds and removes no sets."
             fi
-          } > "$RUNNER_TEMP/pr-body.md"
+          } > pr-body.md
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      - name: Upload the new baseline
+        if: steps.baseline.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline
+          path: |
+            internal/model/data/visibility.json
+            pr-body.md
+          if-no-files-found: error
+
+  update-baseline:
+    runs-on: ubuntu-latest
+    needs: prepare-baseline
+    # Only `main` can use the housekeeping environment, so the job skips on other branches.
+    if: github.ref == 'refs/heads/main' && needs.prepare-baseline.outputs.changed == 'true'
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - *checkout-code
+
+      - name: Download the new baseline
+        uses: actions/download-artifact@v8
+        with:
+          name: baseline
+          path: ${{ runner.temp }}/baseline
+
+      - name: Apply the new baseline
+        run: cp "$RUNNER_TEMP/baseline/internal/model/data/visibility.json" internal/model/data/visibility.json
+
+      # This job holds the App key, so it does not parse the new baseline. It only copies the file, commits it and
+      # calls the GitHub API.
       - name: Create temporary GitHub App Token
         id: app
-        if: &changed steps.baseline.outputs.changed == 'true'
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
@@ -170,7 +200,6 @@ jobs:
 
       - name: Create or update the pull request
         id: pr
-        if: *changed
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ steps.app.outputs.token }}
@@ -179,7 +208,7 @@ jobs:
           add-paths: internal/model/data/visibility.json
           commit-message: "test: update the conformance baseline"
           title: "test: update the conformance baseline"
-          body-path: ${{ runner.temp }}/pr-body.md
+          body-path: ${{ runner.temp }}/baseline/pr-body.md
           sign-commits: true
 
       # Auto-merge is pinned to the commit that create-pull-request reports. The App can bypass the ruleset, so gh must
