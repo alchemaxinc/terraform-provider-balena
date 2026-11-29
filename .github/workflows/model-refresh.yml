@@ -63,6 +63,7 @@ jobs:
       - name: Dump the model
         env:
           SDK_VERSION: ${{ steps.sdk.outputs.version }}
+          npm_config_ignore_scripts: "true"
         run: make model SDK_VERSION="$SDK_VERSION" REPORT=report.md
 
       # make model starts with npm ci, so the audit runs after it, on the packages that the dump used.
@@ -182,6 +183,8 @@ jobs:
 
       - name: Generate and format docs
         if: *proposal-needed
+        env:
+          npm_config_ignore_scripts: "true"
         run: |
           go install "github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v${TFPLUGINDOCS_VERSION}"
           "$(go env GOPATH)/bin/tfplugindocs" generate --provider-name=balena
@@ -259,8 +262,8 @@ jobs:
         if: &rehearsal env.MODE == 'rehearsal'
         run: echo "$GITHUB_RUN_ID" > internal/model/data/REHEARSAL
 
-      # This job holds the App key. It runs no code that parses the new model, and only commits the files that
-      # classify made.
+      # This job holds the App key, so it runs no code that parses the new model. It only writes or copies files,
+      # commits them and calls the GitHub API.
       - name: Create temporary GitHub App Token
         id: app
         uses: actions/create-github-app-token@v3

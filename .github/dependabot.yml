@@ -5,7 +5,7 @@ updates:
     directory: /tools/model
     schedule:
       interval: weekly
-    # A `build` commit makes no release. Unlike `chore`, it does not skip the acceptance tests.
+    # A `build` commit makes no release.
     commit-message:
       prefix: build
       include: scope

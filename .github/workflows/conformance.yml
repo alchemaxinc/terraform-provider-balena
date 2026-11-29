@@ -107,6 +107,8 @@ jobs:
       # goes out of the baseline.
       - name: Compare the baselines
         id: baseline
+        env:
+          npm_config_ignore_scripts: "true"
         run: |
           committed=internal/model/data/visibility.json
           new="$RUNNER_TEMP/visibility/visibility.json"
