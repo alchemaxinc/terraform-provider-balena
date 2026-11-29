@@ -112,6 +112,32 @@ func TestEntityChangeIsMinorAndRaisesTheSchemaVersion(t *testing.T) {
 	}
 }
 
+func TestAddedEntityListsItsFields(t *testing.T) {
+	dir := t.TempDir()
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 1, "name")
+	next := modelFile(t, dir, "new.json", "1.1.0", "v7", 1, "name")
+	data, _ := os.ReadFile(next)
+	entity := `{"name": "team", "synonyms": [], "terraformName": "team", "fields": [
+        {"apiName": "id", "terraformName": "id", "kind": "integer", "enum": [], "writable": false},
+        {"apiName": "invite_secret", "terraformName": "invite_secret", "kind": "string", "enum": [], "writable": true}]},
+    {
+      "name": "device",`
+	data = []byte(strings.Replace(string(data), `{
+      "name": "device",`, entity, 1))
+	if err := os.WriteFile(next, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := compat(t, old, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "- Added entity `team`\n- Added field `team.id` (not sensitive)\n- Added field `team.invite_secret` (sensitive)\n"
+	if got.title != TITLE || !strings.Contains(got.body, want) {
+		t.Errorf("title %q, body:\n%s\nwant it to contain:\n%s", got.title, got.body, want)
+	}
+}
+
 func TestAPIVersionChangeIsMajor(t *testing.T) {
 	dir := t.TempDir()
 	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 1, "name")

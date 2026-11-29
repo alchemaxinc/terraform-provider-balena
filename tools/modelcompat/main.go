@@ -141,11 +141,10 @@ func changes(old, next *model.Model) []string {
 	for _, ne := range next.Entities {
 		oe, ok := oldEntities[ne.Name]
 		delete(oldEntities, ne.Name)
-		if !ok {
+		switch {
+		case !ok:
 			out = append(out, fmt.Sprintf("Added entity `%s`", ne.TerraformName))
-			continue
-		}
-		if oe.TerraformName != ne.TerraformName || !slices.Equal(oe.Synonyms, ne.Synonyms) {
+		case oe.TerraformName != ne.TerraformName || !slices.Equal(oe.Synonyms, ne.Synonyms):
 			out = append(out, fmt.Sprintf("Renamed entity `%s` to `%s`", oe.TerraformName, ne.TerraformName))
 		}
 		oldFields := map[string]model.Field{}
