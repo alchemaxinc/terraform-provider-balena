@@ -43,7 +43,8 @@ type entityConformance struct {
 //
 // Drift fails the test. A set is drift if the baseline lists it and the key cannot see it now. A field that the API
 // rejects is also drift. The test only logs the default-view keys that the model does not have. With
-// BALENA_WRITE_VISIBILITY=1, the test writes the baseline. In this mode, it logs drift and does not fail.
+// BALENA_WRITE_VISIBILITY=1, a test that passes also writes the baseline: the entities of the model that the key can
+// see. So a newly visible set joins the baseline, and an entity that left the model leaves it.
 func TestConformance(t *testing.T) {
 	requireAPI(t)
 	m, err := model.Load()
@@ -60,24 +61,22 @@ func TestConformance(t *testing.T) {
 	}
 
 	visible := []string{}
-	checked := true
 	for _, e := range m.Entities {
 		t.Run(e.TerraformName, func(t *testing.T) {
 			got, err := checkConformance(t.Context(), testAccClient, e)
 			if err != nil {
-				checked = false
 				t.Fatal(err)
 			}
 			if got.visible {
 				visible = append(visible, e.TerraformName)
 			}
-			reportConformance(t, e, got, baseline, write)
+			reportConformance(t, e, got, baseline)
 		})
 	}
 
 	if write {
-		if !checked {
-			t.Fatalf("%s is not written, because some entities could not be checked", VISIBILITY_FILE)
+		if t.Failed() {
+			t.Fatalf("%s is not written, because the check failed", VISIBILITY_FILE)
 		}
 		if err := writeVisibility(visible); err != nil {
 			t.Fatal(err)
@@ -150,15 +149,13 @@ func checkConformance(ctx context.Context, c *pine.Client, e model.Entity) (enti
 }
 
 // reportConformance fails or logs what checkConformance found for e. A nil baseline means that there is none yet.
-func reportConformance(t *testing.T, e model.Entity, got entityConformance, baseline []string, write bool) {
+func reportConformance(t *testing.T, e model.Entity, got entityConformance, baseline []string) {
 	t.Helper()
 	listed := slices.Contains(baseline, e.TerraformName)
 	first := e.FirstField().APIName
 	switch {
-	case !got.visible && listed && !write:
-		t.Errorf("drift: the baseline lists %s, and the API now answers 401 to $select=%s", e.TerraformName, first)
 	case !got.visible && listed:
-		t.Logf("drift: the old baseline lists %s, and the API now answers 401 to $select=%s", e.TerraformName, first)
+		t.Errorf("drift: the baseline lists %s, and the API now answers 401 to $select=%s", e.TerraformName, first)
 	case !got.visible:
 		t.Logf("not visible to this key: the API answers 401 to $select=%s", first)
 	case baseline != nil && !listed:
@@ -166,13 +163,7 @@ func reportConformance(t *testing.T, e model.Entity, got entityConformance, base
 	}
 
 	if len(got.rejected) > 0 {
-		msg := fmt.Sprintf("drift: the API rejects these fields of %s in $select: %s",
-			e.TerraformName, strings.Join(got.rejected, ", "))
-		if write {
-			t.Log(msg)
-		} else {
-			t.Error(msg)
-		}
+		t.Errorf("drift: the API rejects these fields of %s in $select: %s", e.TerraformName, strings.Join(got.rejected, ", "))
 	}
 	switch {
 	case got.visible && got.empty:
