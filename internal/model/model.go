@@ -25,7 +25,9 @@ const (
 	KIND_WEBRESOURCE = "webresource"
 )
 
-const defaultSchemaVersion int64 = 1
+// DEFAULT_SCHEMA_VERSION is the schema version of an entity that schema-versions.json does not list. It is 1, so
+// that Terraform upgrades a state at version 0, which v2 of the provider wrote.
+const DEFAULT_SCHEMA_VERSION int64 = 1
 
 // Model is the Balena Cloud model with its overlay and schema versions.
 type Model struct {
@@ -142,5 +144,5 @@ func (m *Model) SchemaVersion(entityTerraformName string) int64 {
 	if v, ok := m.SchemaVersions[entityTerraformName]; ok {
 		return v
 	}
-	return defaultSchemaVersion
+	return DEFAULT_SCHEMA_VERSION
 }
