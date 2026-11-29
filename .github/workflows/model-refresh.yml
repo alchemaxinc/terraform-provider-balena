@@ -137,16 +137,21 @@ jobs:
           pr-title: "feat!: update the Balena API model"
           base-branch: main
 
-      # The proposal holds all of docs/ and examples/, so removing them first also removes pages that went stale.
-      - name: Remove the generated files
-        if: &no-open-pr steps.minor.outputs.exists != 'true' && steps.major.outputs.exists != 'true'
-        run: rm -rf docs examples
-
       - name: Download the proposal
-        if: *no-open-pr
+        if: &no-open-pr steps.minor.outputs.exists != 'true' && steps.major.outputs.exists != 'true'
         uses: actions/download-artifact@v8
         with:
           name: proposal
+          path: ${{ runner.temp }}/proposal
+
+      # Only these paths come in, so the proposal cannot change .git or the workflows. The proposal holds all of docs/
+      # and examples/, so replacing them also removes pages that went stale.
+      - name: Apply the proposal
+        if: *no-open-pr
+        run: |
+          rm -rf docs examples
+          cp -R "$RUNNER_TEMP/proposal/docs" "$RUNNER_TEMP/proposal/examples" .
+          cp "$RUNNER_TEMP/proposal/internal/model/data/model.json" internal/model/data/model.json
 
       - name: Create the pull request
         id: pr
