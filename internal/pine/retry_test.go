@@ -9,50 +9,36 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/go-resty/resty/v2"
 )
 
-func fastBackoff(t *testing.T) {
-	t.Helper()
-	old := backoffUnit
-	backoffUnit = time.Millisecond
-	t.Cleanup(func() { backoffUnit = old })
-}
-
-func TestRetryAfterSecondsAndHTTPDate(t *testing.T) {
-	ctx := context.Background()
-
-	start := time.Now()
-	if err := waitBeforeRetry(ctx, "0", 3); err != nil {
-		t.Fatal(err)
+func TestRetryAfter(t *testing.T) {
+	header := func(value string) *resty.Response {
+		raw := &http.Response{Header: http.Header{}}
+		if value != "" {
+			raw.Header.Set("Retry-After", value)
+		}
+		return &resty.Response{RawResponse: raw}
 	}
-	if time.Since(start) > 500*time.Millisecond {
-		t.Error("Retry-After: 0 should not wait")
-	}
-
-	if got := retryDelay("2", 0); got != 2*time.Second {
-		t.Errorf("seconds delay = %v", got)
-	}
-	date := time.Now().Add(3 * time.Second).UTC().Format(http.TimeFormat)
-	if got := retryDelay(date, 0); got <= 0 || got > 3*time.Second {
-		t.Errorf("http date delay = %v", got)
-	}
+	future := time.Now().Add(3 * time.Second).UTC().Format(http.TimeFormat)
 	past := time.Now().Add(-time.Hour).UTC().Format(http.TimeFormat)
-	if got := retryDelay(past, 2); got != 4*time.Second {
-		t.Errorf("past date should fall back to backoff, got %v", got)
-	}
-	if got := retryDelay("", 10); got != 30*time.Second {
-		t.Errorf("cap = %v", got)
-	}
-	if got := retryDelay("garbage", 1); got != 2*time.Second {
-		t.Errorf("garbage = %v", got)
-	}
-}
 
-func TestWaitBeforeRetryHonoursContext(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := waitBeforeRetry(ctx, "30", 0); err == nil {
-		t.Error("want context error")
+	for _, tc := range []struct {
+		value    string
+		min, max time.Duration
+	}{
+		{"2", 2 * time.Second, 2 * time.Second},
+		{future, time.Nanosecond, 3 * time.Second},
+		{past, 0, 0},
+		{"0", 0, 0},
+		{"garbage", 0, 0},
+		{"", 0, 0},
+	} {
+		got, err := retryAfter(nil, header(tc.value))
+		if err != nil || got < tc.min || got > tc.max {
+			t.Errorf("Retry-After %q: wait = %v, err = %v, want %v to %v", tc.value, got, err, tc.min, tc.max)
+		}
 	}
 }
 
@@ -78,8 +64,6 @@ func TestRetryable(t *testing.T) {
 }
 
 func TestPostRetriesOnlyConflictAndRateLimit(t *testing.T) {
-	fastBackoff(t)
-
 	run := func(t *testing.T, statuses []int) (int32, error) {
 		t.Helper()
 		var calls int32
@@ -98,7 +82,7 @@ func TestPostRetriesOnlyConflictAndRateLimit(t *testing.T) {
 			}
 		}))
 		defer srv.Close()
-		c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(5))
+		c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(5), WithRetryWait(time.Millisecond))
 		_, err := c.Create(context.Background(), "application", map[string]any{"a": 1})
 		return atomic.LoadInt32(&calls), err
 	}
@@ -130,7 +114,7 @@ func TestPostRetriesOnlyConflictAndRateLimit(t *testing.T) {
 			_ = conn.Close()
 		}))
 		defer srv.Close()
-		c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(5))
+		c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(5), WithRetryWait(time.Millisecond))
 		if _, err := c.Create(context.Background(), "application", map[string]any{}); err == nil {
 			t.Error("want error")
 		}
@@ -141,7 +125,6 @@ func TestPostRetriesOnlyConflictAndRateLimit(t *testing.T) {
 }
 
 func TestPatchRetriesServerErrors(t *testing.T) {
-	fastBackoff(t)
 	var calls int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if atomic.AddInt32(&calls, 1) < 3 {
@@ -151,7 +134,7 @@ func TestPatchRetriesServerErrors(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
-	c := New(srv.URL, "v7", "tok", "ua")
+	c := New(srv.URL, "v7", "tok", "ua", WithRetryWait(time.Millisecond))
 	if err := c.Patch(context.Background(), "application", 7, map[string]any{"a": 1}); err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +144,6 @@ func TestPatchRetriesServerErrors(t *testing.T) {
 }
 
 func TestGetRetriesTransportErrors(t *testing.T) {
-	fastBackoff(t)
 	var calls int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if atomic.AddInt32(&calls, 1) == 1 {
@@ -173,7 +155,7 @@ func TestGetRetriesTransportErrors(t *testing.T) {
 		_, _ = w.Write([]byte(`{"d":[{"id":7}]}`))
 	}))
 	defer srv.Close()
-	c := New(srv.URL, "v7", "tok", "ua")
+	c := New(srv.URL, "v7", "tok", "ua", WithRetryWait(time.Millisecond))
 	if _, err := c.Get(context.Background(), "application", 7, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -183,14 +165,13 @@ func TestGetRetriesTransportErrors(t *testing.T) {
 }
 
 func TestGivesUpAfterMaxRetries(t *testing.T) {
-	fastBackoff(t)
 	var calls int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(&calls, 1)
 		w.WriteHeader(http.StatusBadGateway)
 	}))
 	defer srv.Close()
-	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(2))
+	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(2), WithRetryWait(time.Millisecond))
 	err := c.Delete(context.Background(), "application", 7)
 	if e, ok := err.(*Error); !ok || e.StatusCode != 502 {
 		t.Fatalf("err = %v", err)

@@ -1,20 +1,17 @@
 package pine
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/go-resty/resty/v2"
 )
 
-const (
-	// MAX_BACKOFF_STEPS caps the exponential backoff, in multiples of backoffUnit, so a long outage does not stall a run.
-	MAX_BACKOFF_STEPS = 30
-)
-
-// backoffUnit is the base of the exponential backoff. Tests shorten it.
-var backoffUnit = time.Second
+// MAX_RETRY_WAIT bounds one wait between attempts. It is long, so that a Retry-After from Pine is honoured. The
+// backoff of DEFAULT_MAX_RETRIES attempts stays far below it.
+const MAX_RETRY_WAIT = 10 * time.Minute
 
 // retryable reports whether a response with status should be retried for method. POST is not idempotent, so it only
 // retries on conflict and rate limit.
@@ -28,32 +25,34 @@ func retryable(method string, status int) bool {
 	return false
 }
 
-// retryDelay returns the wait before the next attempt. A Retry-After value in seconds or as an HTTP date wins over
-// the exponential backoff, which is capped at 30 units.
-func retryDelay(retryAfter string, attempt int) time.Duration {
-	if retryAfter = strings.TrimSpace(retryAfter); retryAfter != "" {
-		if secs, err := strconv.Atoi(retryAfter); err == nil && secs >= 0 {
-			return time.Duration(secs) * time.Second
-		}
-		if t, err := http.ParseTime(retryAfter); err == nil {
-			if d := time.Until(t); d > 0 {
-				return d
-			}
-		}
+// shouldRetry is the retry condition of the resty client. A transport error is retried unless the request is a
+// POST, because Pine may have created the row before the connection broke.
+func shouldRetry(resp *resty.Response, err error) bool {
+	if resp == nil || resp.Request == nil {
+		return false
 	}
-	if attempt > 30 {
-		attempt = 30
+	if err != nil {
+		return resp.Request.Method != http.MethodPost && resp.Request.Context().Err() == nil
 	}
-	return min(backoffUnit<<attempt, MAX_BACKOFF_STEPS*backoffUnit)
+	return retryable(resp.Request.Method, resp.StatusCode())
 }
 
-func waitBeforeRetry(ctx context.Context, retryAfter string, attempt int) error {
-	timer := time.NewTimer(retryDelay(retryAfter, attempt))
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
+// retryAfter returns the wait that a Retry-After header asks for, in seconds or as an HTTP date. Zero makes resty
+// use its exponential backoff.
+func retryAfter(_ *resty.Client, resp *resty.Response) (time.Duration, error) {
+	value := strings.TrimSpace(resp.Header().Get("Retry-After"))
+	if secs, err := strconv.Atoi(value); err == nil && secs > 0 {
+		return time.Duration(secs) * time.Second, nil
 	}
+	if t, err := http.ParseTime(value); err == nil {
+		return max(time.Until(t), 0), nil
+	}
+	return 0, nil
 }
+
+// silentLogger keeps resty from writing to stderr, which Terraform shows to the user.
+type silentLogger struct{}
+
+func (silentLogger) Errorf(string, ...any) {}
+func (silentLogger) Warnf(string, ...any)  {}
+func (silentLogger) Debugf(string, ...any) {}

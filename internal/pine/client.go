@@ -2,15 +2,15 @@
 package pine
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/go-resty/resty/v2"
 )
 
 const (
@@ -20,55 +20,77 @@ const (
 	DEFAULT_HTTP_TIMEOUT = 60 * time.Second
 	// DEFAULT_MAX_RETRIES allows enough backoff to ride out a short Pine outage or rate limit.
 	DEFAULT_MAX_RETRIES = 5
+	// DEFAULT_RETRY_WAIT is the first wait of the exponential backoff between attempts.
+	DEFAULT_RETRY_WAIT = time.Second
 	// DEFAULT_PAGE_SIZE is the page length List requests, which Pine accepts as a safe $top value.
 	DEFAULT_PAGE_SIZE = 1000
 )
 
 // Client talks to one Pine API root with one bearer token.
 type Client struct {
-	baseURL    string
-	apiRoot    string
-	apiToken   string
-	userAgent  string
+	apiRoot string
+	rest    *resty.Client
+}
+
+type settings struct {
 	httpClient *http.Client
+	timeout    time.Duration
 	maxRetries int
+	retryWait  time.Duration
 }
 
 // Option configures a Client.
-type Option func(*Client)
+type Option func(*settings)
 
-// WithHTTPClient replaces the underlying HTTP client.
+// WithHTTPClient replaces the underlying HTTP client. New uses a copy, so the timeout does not change the caller's
+// client.
 func WithHTTPClient(hc *http.Client) Option {
-	return func(c *Client) { c.httpClient = hc }
+	return func(s *settings) { s.httpClient = hc }
 }
 
-// WithTimeout sets the timeout of the underlying HTTP client.
+// WithTimeout sets the timeout of one attempt.
 func WithTimeout(d time.Duration) Option {
-	return func(c *Client) { c.httpClient.Timeout = d }
+	return func(s *settings) { s.timeout = d }
 }
 
 // WithMaxRetries sets how many times a request is retried after the first attempt.
 func WithMaxRetries(n int) Option {
-	return func(c *Client) { c.maxRetries = n }
+	return func(s *settings) { s.maxRetries = n }
+}
+
+// WithRetryWait sets the first wait of the backoff between attempts. Tests shorten it.
+func WithRetryWait(d time.Duration) Option {
+	return func(s *settings) { s.retryWait = d }
 }
 
 // New returns a Client for baseURL whose resources live under apiRoot, for example "v7".
 func New(baseURL, apiRoot, apiToken, userAgent string, opts ...Option) *Client {
+	s := settings{
+		httpClient: &http.Client{},
+		timeout:    DEFAULT_HTTP_TIMEOUT,
+		maxRetries: DEFAULT_MAX_RETRIES,
+		retryWait:  DEFAULT_RETRY_WAIT,
+	}
+	for _, opt := range opts {
+		opt(&s)
+	}
 	if baseURL == "" {
 		baseURL = DEFAULT_BASE_URL
 	}
-	c := &Client{
-		baseURL:    strings.TrimRight(baseURL, "/"),
-		apiRoot:    strings.Trim(apiRoot, "/"),
-		apiToken:   apiToken,
-		userAgent:  userAgent,
-		httpClient: &http.Client{Timeout: DEFAULT_HTTP_TIMEOUT},
-		maxRetries: DEFAULT_MAX_RETRIES,
-	}
-	for _, opt := range opts {
-		opt(c)
-	}
-	return c
+	hc := *s.httpClient
+	hc.Timeout = s.timeout
+	rest := resty.NewWithClient(&hc).
+		SetBaseURL(strings.TrimRight(baseURL, "/")).
+		SetHeader("Authorization", "Bearer "+apiToken).
+		SetHeader("User-Agent", userAgent).
+		SetHeader("Content-Type", "application/json").
+		SetRetryCount(s.maxRetries).
+		SetRetryWaitTime(s.retryWait).
+		SetRetryMaxWaitTime(MAX_RETRY_WAIT).
+		SetRetryAfter(retryAfter).
+		AddRetryCondition(shouldRetry).
+		SetLogger(silentLogger{})
+	return &Client{apiRoot: strings.Trim(apiRoot, "/"), rest: rest}
 }
 
 // Query describes a List request. Top 0 with OrderByID pages through every row, Top above 0 is a single request, and
@@ -200,63 +222,21 @@ func (c *Client) Delete(ctx context.Context, resource string, id int64) error {
 }
 
 // Do sends one request to path, which is appended to the base URL as given, and returns the body of a 2xx response.
-// Keys in header override the default headers. Failed attempts are retried as retryable decides.
+// Keys in header override the default headers. Failed attempts are retried as shouldRetry decides.
 func (c *Client) Do(ctx context.Context, method, path string, body any, header http.Header) ([]byte, error) {
-	var bodyBytes []byte
+	req := c.rest.R().SetContext(ctx)
 	if body != nil {
-		var err error
-		bodyBytes, err = json.Marshal(body)
-		if err != nil {
-			return nil, fmt.Errorf("marshalling request body: %w", err)
-		}
+		req.SetBody(body)
 	}
-
-	var lastErr error
-	for attempt := 0; attempt <= c.maxRetries; attempt++ {
-		var reqBody io.Reader
-		if bodyBytes != nil {
-			reqBody = bytes.NewReader(bodyBytes)
-		}
-		req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reqBody)
-		if err != nil {
-			return nil, redactURL(err)
-		}
-		req.Header.Set("Authorization", "Bearer "+c.apiToken)
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("User-Agent", c.userAgent)
-		for k, vs := range header {
-			req.Header[http.CanonicalHeaderKey(k)] = vs
-		}
-
-		resp, err := c.httpClient.Do(req)
-		if err != nil {
-			lastErr = fmt.Errorf("executing request: %w", redactURL(err))
-			if method == http.MethodPost || ctx.Err() != nil || attempt == c.maxRetries {
-				return nil, lastErr
-			}
-			if werr := waitBeforeRetry(ctx, "", attempt); werr != nil {
-				return nil, werr
-			}
-			continue
-		}
-
-		data, readErr := io.ReadAll(resp.Body)
-		_ = resp.Body.Close()
-		if readErr != nil {
-			return nil, fmt.Errorf("reading response body: %w", readErr)
-		}
-		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			return data, nil
-		}
-
-		apiErr := &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode, Body: string(data)}
-		if !retryable(method, resp.StatusCode) || attempt == c.maxRetries {
-			return nil, apiErr
-		}
-		if werr := waitBeforeRetry(ctx, resp.Header.Get("Retry-After"), attempt); werr != nil {
-			return nil, werr
-		}
-		lastErr = apiErr
+	for k, vs := range header {
+		req.Header[http.CanonicalHeaderKey(k)] = vs
 	}
-	return nil, lastErr
+	resp, err := req.Execute(method, path)
+	if err != nil {
+		return nil, fmt.Errorf("executing request: %w", redactURL(err))
+	}
+	if resp.IsSuccess() {
+		return resp.Body(), nil
+	}
+	return nil, &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode(), Body: string(resp.Body())}
 }
