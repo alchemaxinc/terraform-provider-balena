@@ -63,11 +63,22 @@ docs: ## Generate the examples and the provider documentation
 	npx prettier@3.3.3 --write docs/
 
 .PHONY: validate-examples
-validate-examples: install ## Validate all example Terraform configs
-	@for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
-		echo "Validating $$dir..."; \
-		(cd "$$dir" && terraform validate) || exit 1; \
-	done
+# validate-examples builds the provider into a temporary directory and points Terraform at it with a temporary CLI
+# config, so it never writes ~/.terraformrc. Each example gets the provider block of examples/provider for the run.
+validate-examples: ## Validate every example against a local build of the provider
+	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	go build -o "$$tmp/terraform-provider-balena" . || exit 1; \
+	printf 'provider_installation {\n  dev_overrides {\n    "alchemaxinc/balena" = "%s"\n  }\n  direct {}\n}\n' "$$tmp" > "$$tmp/terraformrc"; \
+	failed=0; \
+	for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
+		[ "$$dir" = examples/provider ] && continue; \
+		cp examples/provider/provider.tf "$$dir/_provider.tf"; \
+		if ! out=$$(cd "$$dir" && TF_CLI_CONFIG_FILE="$$tmp/terraformrc" terraform validate -no-color 2>&1); then \
+			echo "Validation failed for $$dir"; echo "$$out"; failed=1; \
+		fi; \
+		rm "$$dir/_provider.tf"; \
+	done; \
+	exit $$failed
 
 MODEL_TOOL := tools/model
 MODEL_FILE := internal/model/data/model.json
