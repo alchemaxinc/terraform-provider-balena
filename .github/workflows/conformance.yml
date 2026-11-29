@@ -213,8 +213,8 @@ jobs:
           body-path: ${{ runner.temp }}/baseline/pr-body.md
           sign-commits: true
 
-      # Auto-merge is pinned to the commit that create-pull-request reports. The App can bypass the ruleset, so gh must
-      # not merge an older commit that it saw as ready.
+      # The workflow never merges: `gh pr merge --auto` merges at once when it sees the pull request as ready, and the
+      # App can bypass the ruleset. This mutation only turns auto-merge on, while the head is the reported commit.
       - name: Enable auto-merge
         if: steps.pr.outputs.pull-request-number != ''
         env:
@@ -226,4 +226,20 @@ jobs:
             echo "::error::create-pull-request reported no head commit, so auto-merge stays off."
             exit 1
           fi
-          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto --match-head-commit "$HEAD_SHA"
+          pr=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json id,autoMergeRequest) || {
+            echo "::error::Cannot read pull request #$PR_NUMBER, so auto-merge stays off. A person must check it and merge it."
+            exit 1
+          }
+          if [ "$(jq -r '.autoMergeRequest != null' <<< "$pr")" = "true" ]; then
+            echo "Auto-merge is already on for pull request #$PR_NUMBER, so this step leaves it as it is."
+            exit 0
+          fi
+          method=$(gh api graphql \
+            -f query='mutation($pr: ID!, $head: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $pr, mergeMethod: SQUASH, expectedHeadOid: $head}) { pullRequest { autoMergeRequest { mergeMethod } } } }' \
+            -f pr="$(jq -r '.id' <<< "$pr")" -f head="$HEAD_SHA" \
+            --jq '.data.enablePullRequestAutoMerge.pullRequest.autoMergeRequest.mergeMethod') || method=""
+          if [ "$method" != "SQUASH" ]; then
+            echo "::error::GitHub did not enable auto-merge on pull request #$PR_NUMBER. A person must check it and merge it."
+            exit 1
+          fi
+          echo "Auto-merge is on for pull request #$PR_NUMBER at commit $HEAD_SHA."
