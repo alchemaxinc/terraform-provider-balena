@@ -49,11 +49,11 @@ The provider needs Terraform 1.6 or later, because the examples use `import` blo
 
 ### Targets for `api_url`
 
-The provider talks to the `/v7` API root. Only Balena Cloud is tested. You can set `api_url` to another Balena API, for example openBalena. The model is the model of Balena Cloud. If the target rejects a field, the provider leaves that field out of reads, sets it to null and reports it in a warning.
+The provider talks to the API version of its embedded model, which `source.apiVersion` in `internal/model/data/model.json` names. Only Balena Cloud is tested. You can set `api_url` to another Balena API, for example openBalena. The model is the model of Balena Cloud. If the target rejects a field, the provider leaves that field out of reads, sets it to null and reports it in a warning.
 
 ## Resources & Data Sources
 
-The provider builds its resources and data sources at start-up from an embedded model of the Balena v7 API. It has a data source for each entity, and a resource for each entity that has an id and a writable field. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`.
+The provider builds its resources and data sources at start-up from an embedded model of the Balena API. It has a data source for each entity, and a resource for each entity that has an id and a writable field. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has an example for every resource and data source. `make docs` generates them from the model, except the examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`, which are written by hand.
 
 ## Upgrading from v2
 
@@ -61,24 +61,25 @@ v3 has no compatibility with v2. See [MIGRATION.md](MIGRATION.md).
 
 ## Repository Layout
 
-- `internal/model/` loads and validates the embedded model: `data/v7.json`, the overlay, the schema versions and the conformance baseline. It also classifies model changes.
-- `internal/pine/` is the HTTP client for the Balena Pine (OData) API. It handles retries, filters and errors. `pinetest` is a fake Pine server for unit tests.
+- `internal/model/` loads and validates the embedded model and its overlay. [`internal/model/data/`](internal/model/data/README.md) says which of its files are generated.
+- `internal/pine/` is the client for the Balena Pine (OData) API, built on resty. It holds the retry rules and the filter encoding, and keeps filter values out of errors. `pinetest` is a fake Pine server for unit tests.
 - `internal/provider/` is the provider, with one generic resource and one generic data source. Their schemas come from the model.
-- `tools/model/` is the TypeScript adapter that dumps the types of `balena-sdk` to `internal/model/data/v7.json`.
-- `tools/modelcompat/` is the CLI that classifies a model change as `none`, `additive` or `breaking`, and bumps the schema versions.
+- `tools/model/` is the TypeScript adapter that dumps the newest API model of `balena-sdk` to `internal/model/data/model.json`.
+- `tools/modelcompat/` is the CLI that decides the release of a model change, writes the text of the model pull request and raises the schema version.
+- `tools/examples/` writes the generated examples.
 - `docs/` holds the generated provider documentation. Do not edit it by hand. Regenerate it with `make docs`.
-- `examples/` holds the Terraform examples.
+- `examples/` holds the Terraform examples. `make docs` generates most of them.
 
 ## How the Model Is Refreshed
 
-A daily workflow dumps the latest `balena-sdk`, validates the result and compares it with `main`.
+A daily workflow dumps the newest API model of the latest `balena-sdk`, validates it and compares it with `main`.
 
-- An additive change opens one pull request, `feat: update Balena v7 model`. It merges by itself after the required checks pass. It makes a minor release.
-- A breaking change opens `feat!: update Balena v7 model`. Auto-merge is off. A person reviews and merges it. It makes a major release.
-- If the schema does not change, there is no pull request.
-- If `balena-sdk` has a v8 model, the `api-version` job fails and notifies the owner.
+- If only the `balena-sdk` version changed, there is no pull request.
+- If the entities changed, it opens `feat: update the Balena API model`. The pull request lists the added and removed fields, and says whether each new field is sensitive. It merges by itself after the required checks pass, and makes a minor release.
+- If the API version changed, for example from v7 to v8, it opens `feat!: update the Balena API model`. Auto-merge is off. A person merges it, and it makes a major release.
+- While a model pull request is open, the workflow opens no other one.
 
-A weekly workflow checks the model against the live API. Drift fails the run.
+A weekly workflow checks the model against the live API. Drift fails the run. When the key can see new sets, the workflow opens a pull request that adds them to the baseline and merges by itself.
 
 ## Contributing
 
