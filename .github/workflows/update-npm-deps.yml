@@ -29,7 +29,7 @@ jobs:
         uses: alchemaxinc/update-deps/npm@v2
         with:
           token: ${{ steps.app.outputs.token }}
-          working-directory: tools/model
+          working-dir: tools/model
           base-branch: "main"
           branch-prefix: "update-npm-deps"
           # A `build` commit makes no release.
