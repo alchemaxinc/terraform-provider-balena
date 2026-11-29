@@ -107,12 +107,27 @@ func TestSchemaFieldDescription(t *testing.T) {
 		}
 	}
 	f, _ = e.FieldByTerraformName("device")
-	if d := fieldDescription(e, f); !strings.Contains(d, "References device.") {
+	if d := fieldDescription(e, f); !strings.Contains(d, "References `device`.") {
 		t.Errorf("description %q lacks reference", d)
 	}
 	f, _ = e.FieldByTerraformName("created_at")
 	if d := fieldDescription(e, f); !strings.Contains(d, "Read-only.") {
 		t.Errorf("description %q lacks read-only", d)
+	}
+}
+
+func TestSchemaDescriptionsQuoteEntityNames(t *testing.T) {
+	e, m := fixtureModel()
+	e.Name = "device__has__env_var_name"
+	for _, d := range []string{resourceSchema(e, m).Description, dataSourceSchema(e, m).Description} {
+		if !strings.Contains(d, "`device__has__env_var_name`") {
+			t.Errorf("description %q does not quote the entity name", d)
+		}
+	}
+	f, _ := e.FieldByTerraformName("device")
+	f.Reference = "device__installs__application__has__service_name"
+	if d := fieldDescription(e, f); !strings.Contains(d, "`device__installs__application__has__service_name`") {
+		t.Errorf("description %q does not quote the reference", d)
 	}
 }
 

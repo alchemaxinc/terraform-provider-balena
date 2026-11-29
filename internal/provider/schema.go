@@ -32,6 +32,12 @@ const (
 	API_REFERENCE_NOTE = "See the Balena API reference: https://docs.balena.io/reference/api/resources"
 )
 
+// codeSpan puts an entity name in a Markdown code span. In the docs, Prettier changes a name such as
+// application__has__env_var_name to bold text. A code span keeps the name literal.
+func codeSpan(name string) string {
+	return "`" + name + "`"
+}
+
 func fieldDescription(e model.Entity, f model.Field) string {
 	parts := []string{f.DeclaredType + "."}
 	if f.Nullable {
@@ -44,7 +50,7 @@ func fieldDescription(e model.Entity, f model.Field) string {
 		parts = append(parts, "One of: "+strings.Join(f.Enum, ", ")+".")
 	}
 	if f.Reference != "" {
-		parts = append(parts, "References "+f.Reference+".")
+		parts = append(parts, "References "+codeSpan(f.Reference)+".")
 	}
 	if f.APIName != f.TerraformName {
 		parts = append(parts, "API name: "+f.APIName+".")
@@ -73,7 +79,7 @@ func resourceSchema(e model.Entity, m *model.Model) rschema.Schema {
 	}
 	return rschema.Schema{
 		Version:     m.SchemaVersion(e.TerraformName),
-		Description: "Manages a Balena " + e.Name + ". " + API_REFERENCE_NOTE,
+		Description: "Manages a Balena " + codeSpan(e.Name) + ". " + API_REFERENCE_NOTE,
 		Attributes:  attrs,
 	}
 }
@@ -165,7 +171,7 @@ func dataSourceSchema(e model.Entity, m *model.Model) dschema.Schema {
 		Description: "Names of the fields to read from the API.",
 	}
 	return dschema.Schema{
-		Description: "Reads a Balena " + e.Name + ". " + API_REFERENCE_NOTE,
+		Description: "Reads a Balena " + codeSpan(e.Name) + ". " + API_REFERENCE_NOTE,
 		Attributes:  attrs,
 	}
 }

@@ -8,7 +8,7 @@ description: |-
 
 # balena_application_environment_variable (Resource)
 
-Manages a Balena application**has**env_var_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
+Manages a Balena `application__has__env_var_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
@@ -44,7 +44,7 @@ resource "balena_application_environment_variable" "log_level" {
 
 ### Optional
 
-- `application` (Number) reference. References application.
+- `application` (Number) reference. References `application`.
 - `name` (String) Short Text.
 - `null_fields` (Set of String) Names of fields to set to null in the API.
 - `value` (String, Sensitive) Text.

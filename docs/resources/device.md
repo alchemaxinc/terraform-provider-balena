@@ -8,7 +8,7 @@ description: |-
 
 # balena_device (Resource)
 
-Manages a Balena device. See the Balena API reference: https://docs.balena.io/reference/api/resources
+Manages a Balena `device`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
@@ -35,28 +35,28 @@ resource "balena_device" "existing" {
 
 ### Optional
 
-- `belongs_to__application` (Number) reference. Nullable. References application.
-- `belongs_to__user` (Number) reference. Nullable. References user.
+- `belongs_to__application` (Number) reference. Nullable. References `application`.
+- `belongs_to__user` (Number) reference. Nullable. References `user`.
 - `custom_latitude` (String) Short Text. Nullable.
 - `custom_longitude` (String) Short Text. Nullable.
 - `device_name` (String) Short Text.
 - `is_accessible_by_support_until__date` (String) Date Time. Nullable.
 - `is_active` (Boolean) Boolean.
 - `is_locked_until__date` (String) Date Time. Nullable.
-- `is_managed_by__service_instance` (Number) reference. Nullable. References service_instance.
-- `is_of__device_type` (Number) reference. References device_type.
-- `is_pinned_on__release` (Number) reference. Nullable. References release.
+- `is_managed_by__service_instance` (Number) reference. Nullable. References `service_instance`.
+- `is_of__device_type` (Number) reference. References `device_type`.
+- `is_pinned_on__release` (Number) reference. Nullable. References `release`.
 - `is_web_accessible` (Boolean) Boolean.
 - `local_id` (String) Short Text. Nullable.
 - `note` (String) Text. Nullable.
 - `null_fields` (Set of String) Names of fields to set to null in the API.
-- `should_be_managed_by__release` (Number) reference. Nullable. References release.
-- `should_be_operated_by__release` (Number) reference. Nullable. References release.
+- `should_be_managed_by__release` (Number) reference. Nullable. References `release`.
+- `should_be_operated_by__release` (Number) reference. Nullable. References `release`.
 - `uuid` (String) Text.
 
 ### Read-Only
 
-- `actor` (Number) reference. Read-only. References actor.
+- `actor` (Number) reference. Read-only. References `actor`.
 - `api_heartbeat_state` (String) enum. Read-only. One of: online, offline, timeout, unknown.
 - `changed_api_heartbeat_state_on__date` (String) Date Time. Nullable. Read-only.
 - `cpu_id` (String) Short Text. Nullable. Read-only.
@@ -69,7 +69,7 @@ resource "balena_device" "existing" {
 - `is_connected_to_vpn` (Boolean) Boolean. Read-only.
 - `is_frozen` (Boolean) Boolean. Read-only.
 - `is_online` (Boolean) Boolean. Read-only.
-- `is_running__release` (Number) reference. Nullable. References release. Read-only.
+- `is_running__release` (Number) reference. Nullable. References `release`. Read-only.
 - `is_undervolted` (Boolean) Boolean. Read-only.
 - `last_connectivity_event` (String) Date Time. Nullable. Read-only.
 - `last_update_status_event` (String) Date Time. Nullable. Read-only.
@@ -88,7 +88,7 @@ resource "balena_device" "existing" {
 - `provisioning_progress` (Number) Integer. Nullable. Read-only.
 - `provisioning_state` (String) Short Text. Nullable. Read-only.
 - `public_address` (String) Short Text. Nullable. Read-only.
-- `should_be_running__release` (Number) reference. Nullable. Read-only. References release.
+- `should_be_running__release` (Number) reference. Nullable. Read-only. References `release`.
 - `status` (String) Short Text. Nullable. Read-only.
 - `storage_block_device` (String) Short Text. Nullable. Read-only.
 - `storage_total` (Number) Integer. Nullable. Read-only.

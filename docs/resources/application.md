@@ -8,7 +8,7 @@ description: |-
 
 # balena_application (Resource)
 
-Manages a Balena application. See the Balena API reference: https://docs.balena.io/reference/api/resources
+Manages a Balena `application`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
@@ -39,23 +39,23 @@ resource "balena_application" "fleet" {
 ### Optional
 
 - `app_name` (String) Text.
-- `application_type` (Number) reference. References application_type.
+- `application_type` (Number) reference. References `application_type`.
 - `is_accessible_by_support_until__date` (String) Date Time. Nullable.
 - `is_archived` (Boolean) Boolean.
-- `is_for__device_type` (Number) reference. References device_type.
+- `is_for__device_type` (Number) reference. References `device_type`.
 - `is_of__class` (String) enum. One of: fleet, block, app.
 - `is_public` (Boolean) Boolean.
 - `is_stored_at__repository_url` (String) Text. Nullable.
 - `null_fields` (Set of String) Names of fields to set to null in the API.
-- `organization` (Number) reference. References organization.
-- `should_be_running__release` (Number) reference. Nullable. References release.
+- `organization` (Number) reference. References `organization`.
+- `should_be_running__release` (Number) reference. Nullable. References `release`.
 - `should_track_latest_release` (Boolean) Boolean.
 - `slug` (String) Short Text.
 - `uuid` (String) Text.
 
 ### Read-Only
 
-- `actor` (Number) reference. Read-only. References actor.
+- `actor` (Number) reference. Read-only. References `actor`.
 - `created_at` (String) Date Time. Read-only.
 - `id` (Number) Integer. Read-only.
 - `is_discoverable` (Boolean) Boolean. Read-only.
