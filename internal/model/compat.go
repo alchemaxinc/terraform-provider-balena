@@ -190,7 +190,7 @@ func BumpVersions(old, next *Model, versions map[string]int64) map[string]int64 
 		}
 		current, ok := out[ne.TerraformName]
 		if !ok {
-			current = defaultSchemaVersion
+			current = DEFAULT_SCHEMA_VERSION
 		}
 		out[ne.TerraformName] = current + 1
 	}
