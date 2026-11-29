@@ -27,8 +27,9 @@ func fixtureModel() (model.Entity, *model.Model) {
 		},
 	}
 	m := &model.Model{
-		Entities:       []model.Entity{e},
-		SchemaVersions: map[string]int64{"device_environment_variable": 3},
+		SchemaVersion: 3,
+		Entities:      []model.Entity{e},
+		Overlay:       model.Overlay{SensitiveNames: []string{"value"}, SensitiveTokens: []string{"secret"}},
 	}
 	return e, m
 }

@@ -660,12 +660,11 @@ resource "balena_application" "test" {
 
 func TestResourceUpgradeCoversOlderVersions(t *testing.T) {
 	f := newEngineFixture(t)
-	f.model.SchemaVersions = map[string]int64{"application": 3}
+	f.model.SchemaVersion = 3
 
-	if got, want := f.upgraderVersions("application"), []int64{0, 1, 2}; !reflect.DeepEqual(got, want) {
-		t.Errorf("upgraders for versions %v, want %v", got, want)
-	}
-	if got := f.upgraderVersions("organization"); !reflect.DeepEqual(got, []int64{0}) {
-		t.Errorf("upgraders for versions %v, want [0]", got)
+	for _, entity := range []string{"application", "organization"} {
+		if got, want := f.upgraderVersions(entity), []int64{0, 1, 2}; !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: upgraders for versions %v, want %v", entity, got, want)
+		}
 	}
 }

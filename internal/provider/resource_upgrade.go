@@ -16,7 +16,7 @@ import (
 // attributes whose values still convert to the current types, and sets the others to null. Read fills them in on the
 // next refresh.
 func (r *entityResource) UpgradeState(context.Context) map[int64]resource.StateUpgrader {
-	current := r.model.SchemaVersion(r.entity.TerraformName)
+	current := r.model.SchemaVersion
 	upgraders := make(map[int64]resource.StateUpgrader, current)
 	for version := int64(0); version < current; version++ {
 		upgraders[version] = resource.StateUpgrader{StateUpgrader: r.upgradeState}

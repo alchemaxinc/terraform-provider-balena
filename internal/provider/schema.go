@@ -78,7 +78,7 @@ func resourceSchema(e model.Entity, m *model.Model) rschema.Schema {
 		Description: "Names of fields to set to null in the API.",
 	}
 	return rschema.Schema{
-		Version:     m.SchemaVersion(e.TerraformName),
+		Version:     m.SchemaVersion,
 		Description: "Manages a Balena " + codeSpan(e.Name) + ". " + API_REFERENCE_NOTE,
 		Attributes:  attrs,
 	}
