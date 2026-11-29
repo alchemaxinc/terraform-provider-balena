@@ -52,6 +52,9 @@ func literal(t *godata.Token) (any, error) {
 	switch t.Type {
 	case godata.ExpressionTokenString:
 		return t.Value[1 : len(t.Value)-1], nil
+	case godata.ExpressionTokenDuration:
+		// godata reads a quoted ISO 8601 duration such as 'P1D' as a duration, without the quotes. Pine compares it as text.
+		return t.Value, nil
 	case godata.ExpressionTokenBoolean:
 		return t.Value == "true", nil
 	case godata.ExpressionTokenNull:
