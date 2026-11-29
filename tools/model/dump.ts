@@ -1,8 +1,33 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const ts = require("typescript");
+import fs from "node:fs";
+import path from "node:path";
+import ts from "typescript";
 
-const KINDS = {
+type Kind = "integer" | "string" | "datetime" | "json" | "float" | "webresource" | "boolean";
+
+interface Field {
+  apiName: string;
+  terraformName: string;
+  declaredType: string;
+  kind: Kind;
+  nullable: boolean;
+  enum: string[];
+  reference: string;
+  writable: boolean;
+}
+
+interface Entity {
+  name: string;
+  synonyms: string[];
+  terraformName: string;
+  fields: Field[];
+}
+
+interface EntityEntry {
+  iface: string;
+  names: string[];
+}
+
+const KINDS: Record<string, Kind> = {
   Integer: "integer",
   "Big Integer": "integer",
   Serial: "integer",
@@ -31,12 +56,12 @@ const RESERVED = new Set([
 ]);
 const VALID_NAME = /^[a-z_][a-z0-9_]*$/;
 
-function fail(message) {
+function fail(message: string): never {
   process.stderr.write(`${message}\n`);
   process.exit(1);
 }
 
-function sdkVersion(dtsPath) {
+function sdkVersion(dtsPath: string): string {
   let dir = path.dirname(path.resolve(dtsPath));
   for (;;) {
     const candidate = path.join(dir, "package.json");
@@ -50,23 +75,23 @@ function sdkVersion(dtsPath) {
   }
 }
 
-function memberName(member) {
-  const n = member.name;
+function memberName(member: ts.TypeElement): string {
+  const n = member.name as ts.PropertyName;
   return ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : n.getText();
 }
 
-function unionParts(typeNode) {
+function unionParts(typeNode: ts.TypeNode): readonly ts.TypeNode[] {
   return ts.isUnionTypeNode(typeNode) ? typeNode.types : [typeNode];
 }
 
-function isNullNode(node) {
+function isNullNode(node: ts.TypeNode): boolean {
   return ts.isLiteralTypeNode(node) && node.literal.kind === ts.SyntaxKind.NullKeyword;
 }
 
-function stringLiterals(typeNode) {
+function stringLiterals(typeNode: ts.TypeNode): string[] | null {
   const parts = unionParts(typeNode).filter((p) => !isNullNode(p));
   if (parts.length === 0) return null;
-  const values = [];
+  const values: string[] = [];
   for (const p of parts) {
     if (!ts.isLiteralTypeNode(p) || !ts.isStringLiteral(p.literal)) return null;
     values.push(p.literal.text);
@@ -74,7 +99,7 @@ function stringLiterals(typeNode) {
   return values;
 }
 
-function resolvedKind(checker, typeNode) {
+function resolvedKind(checker: ts.TypeChecker, typeNode: ts.TypeNode): Kind {
   const parts = unionParts(typeNode).filter((p) => !isNullNode(p));
   const flags = parts.map((p) => checker.getTypeFromTypeNode(p).flags);
   if (flags.every((f) => f & ts.TypeFlags.StringLike)) return "string";
@@ -83,26 +108,26 @@ function resolvedKind(checker, typeNode) {
   return "string";
 }
 
-function terraformFieldName(apiName) {
+function terraformFieldName(apiName: string): string {
   const lower = apiName.toLowerCase();
   return RESERVED.has(lower) ? `${lower}_field` : lower;
 }
 
-function propertyNode(members, name) {
-  return members.find((m) => ts.isPropertySignature(m) && memberName(m) === name);
+function propertyNode(members: ts.NodeArray<ts.TypeElement>, name: string): ts.PropertySignature | undefined {
+  return members.find((m): m is ts.PropertySignature => ts.isPropertySignature(m) && memberName(m) === name);
 }
 
-function main() {
+function main(): void {
   const [dts, outPath, reportPath] = process.argv.slice(2);
-  if (!dts || !outPath || !reportPath) fail("usage: dump.cjs <v7.d.ts> <out.json> <report.md>");
+  if (!dts || !outPath || !reportPath) fail("usage: dump.ts <v7.d.ts> <out.json> <report.md>");
 
   const program = ts.createProgram([dts], { noEmit: true, skipLibCheck: true });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(path.resolve(dts)) || program.getSourceFile(dts);
   if (!source) fail(`cannot read ${dts}`);
 
-  const interfaces = new Map();
-  let model;
+  const interfaces = new Map<string, ts.InterfaceDeclaration>();
+  let model: ts.InterfaceDeclaration | undefined;
   ts.forEachChild(source, (node) => {
     if (!ts.isInterfaceDeclaration(node)) return;
     if (node.name.text === "$Model") model = node;
@@ -110,7 +135,7 @@ function main() {
   });
   if (!model) fail("no $Model interface found");
 
-  const entities = new Map();
+  const entities = new Map<string, EntityEntry>();
   for (const member of model.members) {
     if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeReferenceNode(member.type)) continue;
     const iface = member.type.typeName.getText();
@@ -120,9 +145,9 @@ function main() {
     else entities.set(iface, { iface, names: [name] });
   }
 
-  const skipped = [];
-  const unknown = new Map();
-  const result = [];
+  const skipped: string[] = [];
+  const unknown = new Map<string, string[]>();
+  const result: Entity[] = [];
 
   for (const { iface, names } of entities.values()) {
     const decl = interfaces.get(iface);
@@ -131,12 +156,12 @@ function main() {
     const read = propertyNode(decl.members, "Read");
     const readType = read && read.type;
     const writeNode = propertyNode(decl.members, "Write");
-    const writable = new Set();
+    const writable = new Set<string>();
     if (writeNode && writeNode.type) {
       for (const prop of checker.getTypeFromTypeNode(writeNode.type).getProperties()) writable.add(prop.name);
     }
 
-    const fields = [];
+    const fields: Field[] = [];
     if (readType && ts.isTypeLiteralNode(readType)) {
       for (const m of readType.members) {
         if (!ts.isPropertySignature(m) || !m.type || m.questionToken) continue;
@@ -152,18 +177,19 @@ function main() {
         const nullable = unionParts(m.type).some(isNullNode);
         const typesMatch = /Types\['([^']+)'\]/.exec(text.replace(/"/g, "'"));
         const literals = stringLiterals(m.type);
-        let declaredType;
-        let kind;
+        let declaredType: string;
+        let kind: Kind;
         let reference = "";
-        let enumValues = [];
+        let enumValues: string[] = [];
 
         if (typesMatch) {
           declaredType = typesMatch[1];
           kind = KINDS[declaredType];
           if (!kind) {
             kind = resolvedKind(checker, m.type);
-            if (!unknown.has(declaredType)) unknown.set(declaredType, []);
-            unknown.get(declaredType).push(where);
+            const uses = unknown.get(declaredType) ?? [];
+            uses.push(where);
+            unknown.set(declaredType, uses);
           }
         } else if (text.includes("__id")) {
           declaredType = "reference";
@@ -193,7 +219,7 @@ function main() {
       }
     }
 
-    const seen = new Map();
+    const seen = new Map<string, string>();
     for (const f of fields) {
       if (!VALID_NAME.test(f.terraformName)) fail(`invalid name ${f.terraformName} in ${name}`);
       if (seen.has(f.terraformName)) {
@@ -206,7 +232,7 @@ function main() {
     result.push({ name, synonyms, terraformName, fields });
   }
 
-  const seenEntities = new Map();
+  const seenEntities = new Map<string, string>();
   for (const e of result) {
     if (!VALID_NAME.test(e.terraformName)) fail(`invalid name ${e.terraformName} for entity ${e.name}`);
     if (seenEntities.has(e.terraformName)) {
@@ -223,7 +249,7 @@ function main() {
   };
   fs.writeFileSync(outPath, `${JSON.stringify(output, null, 2)}\n`);
 
-  const sections = [];
+  const sections: string[] = [];
   if (skipped.length) sections.push(`## Skipped members\n\n${skipped.map((s) => `- ${s}`).join("\n")}\n`);
   if (unknown.size) {
     const lines = [...unknown].map(([type, uses]) => `- \`${type}\`: ${uses.map((u) => `\`${u}\``).join(", ")}`);

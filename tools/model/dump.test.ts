@@ -1,14 +1,46 @@
-const { test } = require("node:test");
-const assert = require("node:assert");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+import assert from "node:assert";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
 
-const dump = path.join(__dirname, "dump.cjs");
-const fixture = path.join(__dirname, "testdata", "fixture.d.ts");
+interface Field {
+  apiName: string;
+  terraformName: string;
+  declaredType: string;
+  kind: string;
+  nullable: boolean;
+  enum: string[];
+  reference: string;
+  writable: boolean;
+}
 
-function run(dts = fixture) {
+interface Entity {
+  name: string;
+  synonyms: string[];
+  terraformName: string;
+  fields: Field[];
+}
+
+interface Model {
+  version: number;
+  source: { package: string; version: string; apiVersion: string };
+  entities: Entity[];
+}
+
+interface RunResult {
+  status: number | null;
+  stderr: string;
+  raw: string | null;
+  model: Model;
+  report: string;
+}
+
+const dump = path.join(import.meta.dirname, "dump.ts");
+const fixture = path.join(import.meta.dirname, "testdata", "fixture.d.ts");
+
+function run(dts = fixture): RunResult {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-dump-"));
   const out = path.join(dir, "out.json");
   const report = path.join(dir, "report.md");
@@ -18,20 +50,30 @@ function run(dts = fixture) {
     status: result.status,
     stderr: result.stderr,
     raw: exists ? fs.readFileSync(out, "utf8") : null,
-    model: exists ? JSON.parse(fs.readFileSync(out, "utf8")) : null,
+    model: (exists ? JSON.parse(fs.readFileSync(out, "utf8")) : null) as Model,
     report: fs.existsSync(report) ? fs.readFileSync(report, "utf8") : "",
   };
 }
 
-function field(model, entity, apiName) {
-  const e = model.entities.find((x) => x.name === entity);
-  assert.ok(e, `entity ${entity} missing`);
-  return e.fields.find((f) => f.apiName === apiName);
+function entityOf(model: Model, name: string): Entity {
+  const e = model.entities.find((x) => x.name === name);
+  assert.ok(e, `entity ${name} missing`);
+  return e;
+}
+
+function maybeField(model: Model, entity: string, apiName: string): Field | undefined {
+  return entityOf(model, entity).fields.find((f) => f.apiName === apiName);
+}
+
+function field(model: Model, entity: string, apiName: string): Field {
+  const f = maybeField(model, entity, apiName);
+  assert.ok(f, `field ${entity}.${apiName} missing`);
+  return f;
 }
 
 test("entity names prefer a synonym without double underscores", () => {
   const { model } = run();
-  const e = model.entities.find((x) => x.name === "user__has__public_key");
+  const e = entityOf(model, "user__has__public_key");
   assert.strictEqual(e.terraformName, "user_public_key");
   assert.deepStrictEqual(e.synonyms, ["user_public_key"]);
 });
@@ -106,8 +148,8 @@ test("declared SBVR types map to kinds", () => {
 
 test("experimental and hand-typed members are skipped and reported", () => {
   const { model, report } = run();
-  assert.strictEqual(field(model, "application", "can_x"), undefined);
-  assert.strictEqual(field(model, "application", "plain"), undefined);
+  assert.strictEqual(maybeField(model, "application", "can_x"), undefined);
+  assert.strictEqual(maybeField(model, "application", "plain"), undefined);
   const skipped = report.split("## Unknown type names")[0];
   assert.match(skipped, /## Skipped members/);
   assert.match(skipped, /can_x/);
@@ -133,12 +175,12 @@ test("the Date type is unknown, not a datetime", () => {
 
 test("optional reverse navigations are ignored", () => {
   const { model } = run();
-  assert.strictEqual(field(model, "application", "owns__device"), undefined);
+  assert.strictEqual(maybeField(model, "application", "owns__device"), undefined);
 });
 
 test("writable follows the Write block", () => {
   const { model } = run();
-  const role = model.entities.find((x) => x.name === "role");
+  const role = entityOf(model, "role");
   assert.ok(role.fields.length > 0);
   assert.ok(role.fields.every((f) => f.writable === false));
   assert.strictEqual(field(model, "application", "organization").writable, true);

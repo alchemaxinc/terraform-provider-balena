@@ -74,7 +74,7 @@ REPORT ?= /tmp/model-report.md
 model: ## Regenerate internal/model/data/v7.json from balena-sdk (SDK_VERSION, REPORT)
 	cd tools/model && npm ci --ignore-scripts \
 		&& npm install --ignore-scripts --no-save balena-sdk@$(SDK_VERSION) \
-		&& node dump.cjs node_modules/balena-sdk/es2018/types/v7.d.ts ../../internal/model/data/v7.json $(REPORT)
+		&& node dump.ts node_modules/balena-sdk/es2018/types/v7.d.ts ../../internal/model/data/v7.json $(REPORT)
 	npx prettier@3.3.3 --write internal/model/data/
 
 .PHONY: clean

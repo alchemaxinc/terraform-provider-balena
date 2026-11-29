@@ -55,7 +55,7 @@ jobs:
           node-version: "lts/*"
 
       - name: Run model tool tests
-        run: cd tools/model && npm ci --ignore-scripts && npm test
+        run: cd tools/model && npm ci --ignore-scripts && npm run typecheck && npm test
 
   acceptance-test:
     runs-on: ubuntu-latest
