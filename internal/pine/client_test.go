@@ -5,13 +5,17 @@ package pine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
 )
+
+const FILTER_SECRET = "s3cr3t-value"
 
 func TestGetSelectsFields(t *testing.T) {
 	var uri, auth, ua, ct string
@@ -233,5 +237,67 @@ func TestUnauthorizedIsDistinguishable(t *testing.T) {
 	}
 	if IsUnauthorized(nil) || IsNotFound(nil) {
 		t.Error("nil error")
+	}
+}
+
+func TestAPIErrorsHideQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("$filter") {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte("bad request"))
+			return
+		}
+		_, _ = w.Write([]byte(`{"d":[]}`))
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(0))
+	ctx := context.Background()
+
+	_, listErr := c.List(ctx, "application", Query{Filter: Eq("app_name", FILTER_SECRET), Select: []string{"id"}})
+	_, getErr := c.Get(ctx, "application", 7, []string{"id"})
+	for _, tc := range []struct {
+		err  error
+		path string
+		want string
+	}{
+		{listErr, "/v7/application", "GET /v7/application: HTTP 400: bad request"},
+		{getErr, "/v7/application(7)", "GET /v7/application(7): HTTP 404: application with id 7 not found"},
+	} {
+		var perr *Error
+		if !errors.As(tc.err, &perr) {
+			t.Fatalf("err = %v, want a Pine error", tc.err)
+		}
+		if perr.Path != tc.path {
+			t.Errorf("Path = %q, want %q", perr.Path, tc.path)
+		}
+		if tc.err.Error() != tc.want {
+			t.Errorf("message = %q, want %q", tc.err.Error(), tc.want)
+		}
+	}
+}
+
+func TestTransportErrorsHideQuery(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	closedURL := srv.URL
+	srv.Close()
+
+	for name, baseURL := range map[string]string{
+		"connection refused": closedURL,
+		"invalid base URL":   "http://bad host",
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := New(baseURL, "v7", "tok", "ua", WithMaxRetries(0))
+			_, err := c.List(context.Background(), "application", Query{Filter: Eq("app_name", FILTER_SECRET)})
+			var uerr *url.Error
+			if !errors.As(err, &uerr) {
+				t.Fatalf("err = %v, want a *url.Error", err)
+			}
+			if want := baseURL + "/v7/application"; uerr.URL != want {
+				t.Errorf("URL = %q, want %q", uerr.URL, want)
+			}
+			if strings.Contains(err.Error(), FILTER_SECRET) {
+				t.Errorf("message %q shows the filter value", err.Error())
+			}
+		})
 	}
 }

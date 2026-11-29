@@ -117,7 +117,7 @@ func (c *Client) Get(ctx context.Context, resource string, id int64, selectField
 	if len(resp.D) == 0 {
 		return nil, &Error{
 			Method:     http.MethodGet,
-			Path:       path,
+			Path:       withoutQuery(path),
 			StatusCode: http.StatusNotFound,
 			Body:       fmt.Sprintf("%s with id %d not found", resource, id),
 		}
@@ -219,7 +219,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 		}
 		req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reqBody)
 		if err != nil {
-			return nil, err
+			return nil, redactURL(err)
 		}
 		req.Header.Set("Authorization", "Bearer "+c.apiToken)
 		req.Header.Set("Content-Type", "application/json")
@@ -230,7 +230,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
-			lastErr = fmt.Errorf("executing request: %w", err)
+			lastErr = fmt.Errorf("executing request: %w", redactURL(err))
 			if method == http.MethodPost || ctx.Err() != nil || attempt == c.maxRetries {
 				return nil, lastErr
 			}
@@ -249,7 +249,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 			return data, nil
 		}
 
-		apiErr := &Error{Method: method, Path: path, StatusCode: resp.StatusCode, Body: string(data)}
+		apiErr := &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode, Body: string(data)}
 		if !retryable(method, resp.StatusCode) || attempt == c.maxRetries {
 			return nil, apiErr
 		}
