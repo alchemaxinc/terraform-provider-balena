@@ -3,6 +3,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -14,21 +15,26 @@ import (
 )
 
 func main() {
-	oldPath := flag.String("old", "", "path to the current model JSON")
-	newPath := flag.String("new", "", "path to the new model JSON")
-	versionsPath := flag.String("versions", "", "path to the schema versions JSON, rewritten in place")
-	summaryPath := flag.String("summary", "", "path to write the Markdown summary to")
-	flag.Parse()
-
-	if *oldPath == "" || *newPath == "" || *versionsPath == "" || *summaryPath == "" {
-		slog.Error("flags -old, -new, -versions and -summary are all required")
-		os.Exit(1)
-	}
-
-	if err := run(os.Stdout, *oldPath, *newPath, *versionsPath, *summaryPath); err != nil {
+	if err := cli(os.Args[1:], os.Stdout); err != nil {
 		slog.With("error", err).Error("model compatibility check failed")
 		os.Exit(1)
 	}
+}
+
+// cli is main without the exit, so that tests can call it.
+func cli(args []string, stdout io.Writer) error {
+	flags := flag.NewFlagSet("modelcompat", flag.ContinueOnError)
+	oldPath := flags.String("old", "", "path to the current model JSON")
+	newPath := flags.String("new", "", "path to the new model JSON")
+	versionsPath := flags.String("versions", "", "path to the schema versions JSON, rewritten in place")
+	summaryPath := flags.String("summary", "", "path to write the Markdown summary to")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if *oldPath == "" || *newPath == "" || *versionsPath == "" || *summaryPath == "" {
+		return errors.New("flags -old, -new, -versions and -summary are all required")
+	}
+	return run(stdout, *oldPath, *newPath, *versionsPath, *summaryPath)
 }
 
 func run(stdout io.Writer, oldPath, newPath, versionsPath, summaryPath string) error {
