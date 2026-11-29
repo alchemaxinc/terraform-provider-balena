@@ -23,6 +23,13 @@ func Validate(m *Model) (warnings []string, err error) {
 	var errs []error
 	entities := map[string]Entity{}
 
+	if m.SchemaVersion < 1 {
+		errs = append(errs, fmt.Errorf("schemaVersion %d: must be 1 or more", m.SchemaVersion))
+	}
+	if len(m.Overlay.SensitiveNames) == 0 || len(m.Overlay.SensitiveTokens) == 0 {
+		errs = append(errs, errors.New("overlay sensitive_names and sensitive_tokens must not be empty"))
+	}
+
 	for _, e := range m.Entities {
 		if _, dup := entities[e.TerraformName]; dup {
 			errs = append(errs, fmt.Errorf("entity %q: duplicate terraform name", e.TerraformName))

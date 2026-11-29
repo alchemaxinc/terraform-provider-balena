@@ -2,11 +2,14 @@ package model
 
 import "slices"
 
-// Overlay holds the hand-written rules that adjust the generated model.
+// Overlay holds the hand-written rules that adjust the generated model. SensitiveNames and SensitiveTokens drive
+// IsSensitive.
 type Overlay struct {
 	ComputedOnly    map[string][]string `json:"computed_only"`
 	ImportOnly      []string            `json:"import_only"`
 	RetainOnDestroy []string            `json:"retain_on_destroy"`
+	SensitiveNames  []string            `json:"sensitive_names"`
+	SensitiveTokens []string            `json:"sensitive_tokens"`
 	NotSensitive    []string            `json:"not_sensitive"`
 }
 

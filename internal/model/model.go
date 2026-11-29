@@ -1,5 +1,5 @@
-// Package model loads and validates the generated Balena Cloud v7 model that
-// the provider builds its resources from.
+// Package model loads and validates the generated Balena Cloud model that the
+// provider builds its resources from.
 package model
 
 import (
@@ -25,17 +25,14 @@ const (
 	KIND_WEBRESOURCE = "webresource"
 )
 
-// DEFAULT_SCHEMA_VERSION is the schema version of an entity that schema-versions.json does not list. It is 1, so
-// that Terraform upgrades a state at version 0, which v2 of the provider wrote.
-const DEFAULT_SCHEMA_VERSION int64 = 1
-
-// Model is the Balena Cloud model with its overlay and schema versions.
+// Model is the Balena Cloud model with its overlay. SchemaVersion is the Terraform schema version of every resource.
+// The model refresh raises it whenever the entities change, so that Terraform runs the state upgrader.
 type Model struct {
-	Version        int              `json:"version"`
-	Source         Source           `json:"source"`
-	Entities       []Entity         `json:"entities"`
-	Overlay        Overlay          `json:"-"`
-	SchemaVersions map[string]int64 `json:"-"`
+	Version       int      `json:"version"`
+	SchemaVersion int64    `json:"schemaVersion"`
+	Source        Source   `json:"source"`
+	Entities      []Entity `json:"entities"`
+	Overlay       Overlay  `json:"-"`
 }
 
 // Source says which package and API version the model was generated from.
@@ -67,7 +64,7 @@ type Field struct {
 
 // Load parses the embedded model, validates it and logs any warnings.
 func Load() (*Model, error) {
-	m, warnings, err := Parse(v7Data, overlayData, schemaVersionsData)
+	m, warnings, err := Parse(modelData, overlayData)
 	if err != nil {
 		return nil, err
 	}
@@ -78,16 +75,13 @@ func Load() (*Model, error) {
 }
 
 // Parse decodes and validates a model, and returns the validation warnings.
-func Parse(v7, overlay, versions []byte) (*Model, []string, error) {
+func Parse(model, overlay []byte) (*Model, []string, error) {
 	var m Model
-	if err := json.Unmarshal(v7, &m); err != nil {
+	if err := json.Unmarshal(model, &m); err != nil {
 		return nil, nil, fmt.Errorf("decode model: %w", err)
 	}
 	if err := json.Unmarshal(overlay, &m.Overlay); err != nil {
 		return nil, nil, fmt.Errorf("decode overlay: %w", err)
-	}
-	if err := json.Unmarshal(versions, &m.SchemaVersions); err != nil {
-		return nil, nil, fmt.Errorf("decode schema versions: %w", err)
 	}
 	warnings, err := Validate(&m)
 	if err != nil {
@@ -137,12 +131,4 @@ func (e Entity) FirstField() Field {
 		}
 	}
 	return e.Fields[0]
-}
-
-// SchemaVersion returns the schema version of an entity, or 1 when none is set.
-func (m *Model) SchemaVersion(entityTerraformName string) int64 {
-	if v, ok := m.SchemaVersions[entityTerraformName]; ok {
-		return v
-	}
-	return DEFAULT_SCHEMA_VERSION
 }

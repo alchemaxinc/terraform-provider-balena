@@ -32,7 +32,15 @@ func entityJSON(name string, fields ...string) string {
 }
 
 func modelJSON(entities ...string) []byte {
-	return []byte(`{"version":1,"entities":[` + strings.Join(entities, ",") + `]}`)
+	return []byte(`{"version":1,"schemaVersion":1,"entities":[` + strings.Join(entities, ",") + `]}`)
+}
+
+func overlayJSON(rules string) []byte {
+	sensitive := `"sensitive_names":["value"],"sensitive_tokens":["secret"]`
+	if rules == "" {
+		return []byte(`{` + sensitive + `}`)
+	}
+	return []byte(`{` + sensitive + `,` + rules + `}`)
 }
 
 func TestValidateRejectsInvalidNames(t *testing.T) {
@@ -49,7 +57,7 @@ func TestValidateRejectsInvalidNames(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, _, err := Parse(modelJSON(tt.entities...), []byte(`{}`), []byte(`{}`))
+			_, _, err := Parse(modelJSON(tt.entities...), overlayJSON(""))
 			if err == nil {
 				t.Fatal("expected an error")
 			}
@@ -63,22 +71,22 @@ func TestValidateRejectsInvalidNames(t *testing.T) {
 }
 
 func TestValidateOverlay(t *testing.T) {
-	v7 := modelJSON(entityJSON("device", "id", "name"))
+	m := modelJSON(entityJSON("device", "id", "name"))
 
 	t.Run("import_only unknown entity", func(t *testing.T) {
-		_, _, err := Parse(v7, []byte(`{"import_only":["nope"]}`), []byte(`{}`))
+		_, _, err := Parse(m, overlayJSON(`"import_only":["nope"]`))
 		if err == nil || !strings.Contains(err.Error(), "nope") {
 			t.Fatalf("expected error naming nope, got %v", err)
 		}
 	})
 	t.Run("retain_on_destroy unknown entity", func(t *testing.T) {
-		_, _, err := Parse(v7, []byte(`{"retain_on_destroy":["nope"]}`), []byte(`{}`))
+		_, _, err := Parse(m, overlayJSON(`"retain_on_destroy":["nope"]`))
 		if err == nil {
 			t.Fatal("expected an error")
 		}
 	})
 	t.Run("computed_only unknown field", func(t *testing.T) {
-		_, warnings, err := Parse(v7, []byte(`{"computed_only":{"device":["nope"]}}`), []byte(`{}`))
+		_, warnings, err := Parse(m, overlayJSON(`"computed_only":{"device":["nope"]}`))
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -86,8 +94,20 @@ func TestValidateOverlay(t *testing.T) {
 			t.Fatalf("want 1 warning, got %v", warnings)
 		}
 	})
+	t.Run("no sensitive names", func(t *testing.T) {
+		_, _, err := Parse(m, []byte(`{"sensitive_tokens":["secret"]}`))
+		if err == nil || !strings.Contains(err.Error(), "sensitive_names") {
+			t.Fatalf("expected an error naming sensitive_names, got %v", err)
+		}
+	})
+	t.Run("schema version below 1", func(t *testing.T) {
+		_, _, err := Parse([]byte(`{"version":1,"schemaVersion":0,"entities":[`+entityJSON("device", "id")+`]}`), overlayJSON(""))
+		if err == nil || !strings.Contains(err.Error(), "schemaVersion") {
+			t.Fatalf("expected an error naming schemaVersion, got %v", err)
+		}
+	})
 	t.Run("not_sensitive unknown", func(t *testing.T) {
-		_, warnings, err := Parse(v7, []byte(`{"not_sensitive":["device.nope","ghost.value"]}`), []byte(`{}`))
+		_, warnings, err := Parse(m, overlayJSON(`"not_sensitive":["device.nope","ghost.value"]`))
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -98,25 +118,33 @@ func TestValidateOverlay(t *testing.T) {
 }
 
 func TestIsSensitive(t *testing.T) {
-	overlay := Overlay{NotSensitive: []string{"application_tag.value"}}
+	overlay := Overlay{
+		SensitiveNames:  []string{"value", "key"},
+		SensitiveTokens: []string{"secret", "private", "credentials", "password"},
+		NotSensitive:    []string{"application_tag.value"},
+	}
+	text := func(name string) Field { return Field{TerraformName: name, Kind: KIND_STRING} }
 	tests := []struct {
 		name   string
 		entity string
 		field  Field
 		want   bool
 	}{
-		{"value", "device", Field{TerraformName: "value"}, true},
-		{"value exempt", "application_tag", Field{TerraformName: "value"}, false},
-		{"tag_key", "device", Field{TerraformName: "tag_key"}, false},
-		{"asset_key", "device", Field{TerraformName: "asset_key"}, false},
-		{"public_key", "device", Field{TerraformName: "public_key"}, false},
-		{"private_key_pem", "device", Field{TerraformName: "private_key_pem"}, true},
-		{"client_secret", "device", Field{TerraformName: "client_secret"}, true},
-		{"credentials", "device", Field{TerraformName: "credentials"}, true},
+		{"value", "device", text("value"), true},
+		{"value exempt", "application_tag", text("value"), false},
+		{"tag_key", "device", text("tag_key"), false},
+		{"asset_key", "device", text("asset_key"), false},
+		{"public_key", "device", text("public_key"), false},
+		{"private_key_pem", "device", text("private_key_pem"), true},
+		{"client_secret", "device", text("client_secret"), true},
+		{"credentials", "device", text("credentials"), true},
 		{"hashed", "device", Field{TerraformName: "other", DeclaredType: "Hashed"}, true},
 		{"webresource", "device", Field{TerraformName: "other", Kind: KIND_WEBRESOURCE}, true},
-		{"key", "device", Field{TerraformName: "key"}, true},
-		{"plain", "device", Field{TerraformName: "name"}, false},
+		{"key", "device", text("key"), true},
+		{"plain", "device", text("name"), false},
+		{"json", "device", Field{TerraformName: "client_secret", Kind: KIND_JSON}, true},
+		{"boolean", "device_type", Field{TerraformName: "is_private", Kind: KIND_BOOLEAN}, false},
+		{"boolean name", "user_profile", Field{TerraformName: "has_password_set", Kind: KIND_BOOLEAN}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
