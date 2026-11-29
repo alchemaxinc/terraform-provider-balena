@@ -1,6 +1,9 @@
 package provider
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -99,12 +102,47 @@ func resourceAttribute(e model.Entity, f model.Field, m *model.Model) rschema.At
 	case model.KIND_DATETIME:
 		return rschema.StringAttribute{CustomType: DateTimeType{}, Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
 	case model.KIND_JSON:
-		return rschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		a := rschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		if optional {
+			a.Validators = []validator.String{jsonNullValidator{nullable: f.Nullable}}
+		}
+		return a
 	case model.KIND_WEBRESOURCE:
 		return rschema.ObjectAttribute{AttributeTypes: WEBRESOURCE_ATTR_TYPES, Description: desc, Computed: true, Sensitive: sensitive}
 	default:
 		return rschema.StringAttribute{Description: desc, Optional: optional, Computed: true, Sensitive: sensitive, Validators: stringValidators}
 	}
+}
+
+// jsonNullValidator refuses the JSON literal null in a JSON attribute. The API stores null, and the provider reads
+// a null field as a Terraform null, so the apply fails and Terraform taints the resource.
+type jsonNullValidator struct {
+	nullable bool
+}
+
+func (v jsonNullValidator) Description(context.Context) string {
+	return "value must not be the JSON literal null"
+}
+
+func (v jsonNullValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v jsonNullValidator) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	var decoded any
+	if err := json.Unmarshal([]byte(req.ConfigValue.ValueString()), &decoded); err != nil || decoded != nil {
+		return
+	}
+	detail := "The value is the JSON literal null, and the API does not accept null for this field. " +
+		"Set a JSON value, or remove the attribute from the configuration."
+	if v.nullable {
+		detail = fmt.Sprintf("The value is the JSON literal null. To set the field to null, remove the attribute "+
+			"from the configuration and add %q to %s.", req.Path.String(), ATTR_NULL_FIELDS)
+	}
+	resp.Diagnostics.AddAttributeError(req.Path, "Invalid JSON value", detail)
 }
 
 func dataSourceSchema(e model.Entity, m *model.Model) dschema.Schema {

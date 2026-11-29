@@ -175,6 +175,38 @@ func TestResourceCreateReadsBackAllFields(t *testing.T) {
 	})
 }
 
+func TestResourceJSONNullRefused(t *testing.T) {
+	f := newEngineFixture(t)
+	app := f.seedApplication()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: f.factories(),
+		Steps: []resource.TestStep{
+			{
+				Config:      f.releaseConfig(app, `  contract = jsonencode(null)`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`(?s)JSON\s+literal\s+null.*add\s+"contract"\s+to\s+null_fields`),
+			},
+			{
+				Config:      f.releaseConfig(app, `  composition = jsonencode(null)`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`(?s)JSON\s+literal\s+null.*does\s+not\s+accept\s+null`),
+			},
+			{
+				Config: f.releaseConfig(app, `  contract = jsonencode({ type = "sw.application" })`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("balena_release.test", "contract", `{"type":"sw.application"}`),
+					f.checkBodies(http.MethodPost, "release", []map[string]any{{
+						"belongs_to__application": float64(app),
+						"commit":                  "abc123",
+						"contract":                map[string]any{"type": "sw.application"},
+					}}),
+				),
+			},
+		},
+	})
+}
+
 func TestResourceReadFallback(t *testing.T) {
 	f := newEngineFixture(t)
 	f.srv.RejectSelect("application", "is_discoverable")
