@@ -1,9 +1,12 @@
 package pinetest
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/CiscoM31/godata"
 )
 
 type condition struct {
@@ -11,99 +14,52 @@ type condition struct {
 	value any
 }
 
-// parseFilter reads `<field> eq <value>` terms joined by "and". Parentheses around terms are ignored.
+// parseFilter reads `<field> eq <value>` terms joined by "and", the only filters the provider sends.
 func parseFilter(s string) ([]condition, error) {
-	var out []condition
-	p := &scanner{s: s}
-	for {
-		p.skipSpace()
-		if p.done() {
-			if len(out) == 0 && strings.TrimSpace(s) != "" {
-				return nil, fmt.Errorf("empty filter")
-			}
-			return out, nil
-		}
-		if len(out) > 0 {
-			if !p.word("and") {
-				return nil, fmt.Errorf("expected and at %d", p.i)
-			}
-			p.skipSpace()
-		}
-		field := p.ident()
-		if field == "" || !p.word("eq") {
-			return nil, fmt.Errorf("expected <field> eq at %d", p.i)
-		}
-		p.skipSpace()
-		v, err := p.value()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, condition{field: field, value: v})
-	}
-}
-
-type scanner struct {
-	s string
-	i int
-}
-
-func (p *scanner) done() bool { return p.i >= len(p.s) }
-
-func (p *scanner) skipSpace() {
-	for p.i < len(p.s) && strings.IndexByte(" \t()", p.s[p.i]) >= 0 {
-		p.i++
-	}
-}
-
-func (p *scanner) ident() string {
-	start := p.i
-	for p.i < len(p.s) && strings.IndexByte(" \t()", p.s[p.i]) < 0 {
-		p.i++
-	}
-	return p.s[start:p.i]
-}
-
-func (p *scanner) word(w string) bool {
-	p.skipSpace()
-	return p.ident() == w
-}
-
-func (p *scanner) value() (any, error) {
-	if p.done() {
-		return nil, fmt.Errorf("missing value")
-	}
-	if p.s[p.i] == '\'' {
-		p.i++
-		var b strings.Builder
-		for p.i < len(p.s) {
-			c := p.s[p.i]
-			if c == '\'' {
-				if p.i+1 < len(p.s) && p.s[p.i+1] == '\'' {
-					b.WriteByte('\'')
-					p.i += 2
-					continue
-				}
-				p.i++
-				return b.String(), nil
-			}
-			b.WriteByte(c)
-			p.i++
-		}
-		return nil, fmt.Errorf("unterminated string")
-	}
-	tok := p.ident()
-	switch tok {
-	case "true":
-		return true, nil
-	case "false":
-		return false, nil
-	case "null":
+	if strings.TrimSpace(s) == "" {
 		return nil, nil
 	}
-	if n, err := strconv.ParseFloat(tok, 64); err == nil {
-		return n, nil
+	q, err := godata.ParseFilterString(context.Background(), s)
+	if err != nil {
+		return nil, err
 	}
-	return nil, fmt.Errorf("unsupported value %q", tok)
+	var out []condition
+	var walk func(n *godata.ParseNode) error
+	walk = func(n *godata.ParseNode) error {
+		switch {
+		case n.Token.Value == "and" && len(n.Children) == 2:
+			if err := walk(n.Children[0]); err != nil {
+				return err
+			}
+			return walk(n.Children[1])
+		case n.Token.Value == "eq" && len(n.Children) == 2 && n.Children[0].Token.Type == godata.ExpressionTokenLiteral:
+			v, err := literal(n.Children[1].Token)
+			if err != nil {
+				return err
+			}
+			out = append(out, condition{field: n.Children[0].Token.Value, value: v})
+			return nil
+		}
+		return fmt.Errorf("unsupported filter term %q", n.Token.Value)
+	}
+	if err := walk(q.Tree); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func literal(t *godata.Token) (any, error) {
+	switch t.Type {
+	case godata.ExpressionTokenString:
+		return t.Value[1 : len(t.Value)-1], nil
+	case godata.ExpressionTokenBoolean:
+		return t.Value == "true", nil
+	case godata.ExpressionTokenNull:
+		return nil, nil
+	case godata.ExpressionTokenInteger, godata.ExpressionTokenFloat:
+		return strconv.ParseFloat(t.Value, 64)
+	}
+	return nil, fmt.Errorf("unsupported value %q", t.Value)
 }
 
 func matches(row map[string]any, conds []condition) bool {
