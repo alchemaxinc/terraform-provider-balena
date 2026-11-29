@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -263,6 +264,36 @@ data "balena_device_type" "test" {
 	}
 	if !sent {
 		t.Errorf("no query has $select=id,slug, queries: %v", f.queries("device_type"))
+	}
+}
+
+func TestDataSourceSelectKeepsID(t *testing.T) {
+	f := newEngineFixture(t)
+	id := strconv.FormatInt(f.deviceType, 10)
+
+	resource.UnitTest(t, dataSourceTest(f, `
+data "balena_device_type" "filter" {
+  filter = { slug = "raspberrypi5" }
+  select = ["slug"]
+}
+
+data "balena_device_type" "odata" {
+  odata_filter = "slug eq 'raspberrypi5'"
+  select       = ["name"]
+}
+`, resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr("data.balena_device_type.filter", "id", id),
+		resource.TestCheckResourceAttr("data.balena_device_type.filter", "slug", "raspberrypi5"),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.filter", "name"),
+		resource.TestCheckResourceAttr("data.balena_device_type.odata", "id", id),
+		resource.TestCheckResourceAttr("data.balena_device_type.odata", "name", "Raspberry Pi 5"),
+		resource.TestCheckNoResourceAttr("data.balena_device_type.odata", "slug"),
+	), nil))
+
+	for _, q := range f.queries("device_type") {
+		if !slices.Contains(strings.Split(q.Get("$select"), ","), "id") {
+			t.Errorf("query %v does not select id", q)
+		}
 	}
 }
 

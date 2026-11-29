@@ -100,11 +100,7 @@ func (d *entityDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	var row map[string]any
 	rejected, err := d.rejected.withReadFallback(ctx, d.client, d.entity, func(offered []string) error {
 		var fetchErr error
-		fields := narrow(offered, wanted)
-		if len(fields) == 0 {
-			fields = []string{d.entity.FirstField().APIName}
-		}
-		row, fetchErr = lookup.fetch(ctx, d.client, d.entity.TerraformName, fields)
+		row, fetchErr = lookup.fetch(ctx, d.client, d.entity.TerraformName, d.selectList(offered, wanted))
 		return fetchErr
 	})
 	if len(rejected) > 0 {
@@ -224,6 +220,18 @@ func (d *entityDataSource) selectedFields(v attr.Value) ([]string, error) {
 		out = append(out, f.APIName)
 	}
 	return out, nil
+}
+
+// selectList returns the API names to $select: the offered fields that the user asked for, and the id. The id is
+// the key of the data source, so the list always has it. The API returns the default view for an empty $select, so
+// with no field left, selectList selects the first field.
+func (d *entityDataSource) selectList(offered, wanted []string) []string {
+	fields := narrow(offered, wanted)
+	first := d.entity.FirstField().APIName
+	if len(fields) == 0 || (d.entity.HasID() && !slices.Contains(fields, first)) {
+		fields = append([]string{first}, fields...)
+	}
+	return fields
 }
 
 // narrow keeps the offered fields that the user asked for. A nil wanted keeps all of them.
