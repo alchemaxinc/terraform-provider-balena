@@ -320,6 +320,9 @@ func (d *entityDataSource) lookup(config map[string]attr.Value) (lookup, error) 
 		l.filter = odata.ValueString()
 	default:
 		elems := filter.Elements()
+		if len(elems) == 0 {
+			return l, fmt.Errorf("%s must name at least one field of %s", ATTR_FILTER, d.entity.TerraformName)
+		}
 		l.keys = slices.Sorted(maps.Keys(elems))
 		terms, err := d.filterTerms(l.keys, elems)
 		if err != nil {

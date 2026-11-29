@@ -147,6 +147,20 @@ data "balena_device_type" "test" {
 `, nil, regexp.MustCompile(`more than one`)))
 }
 
+func TestDataSourceEmptyFilter(t *testing.T) {
+	f := newEngineFixture(t)
+
+	resource.UnitTest(t, dataSourceTest(f, `
+data "balena_device_type" "test" {
+  filter = {}
+}
+`, nil, regexp.MustCompile(`filter\s+must\s+name\s+at\s+least\s+one\s+field`)))
+
+	if queries := f.queries("device_type"); len(queries) != 0 {
+		t.Errorf("the provider sent queries %v", queries)
+	}
+}
+
 func TestDataSourceErrorsHideFilterValues(t *testing.T) {
 	for name, c := range map[string]struct {
 		seed  func(f *engineFixture)
