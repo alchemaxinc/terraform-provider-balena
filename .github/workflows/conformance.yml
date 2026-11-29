@@ -11,6 +11,11 @@ concurrency:
 
 permissions: {}
 
+# Only an explicit `shell: bash` adds pipefail, so a pipeline fails when any command in it fails.
+defaults:
+  run:
+    shell: bash
+
 env:
   PRETTIER_VERSION: "3.3.3"
 
