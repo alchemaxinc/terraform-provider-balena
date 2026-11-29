@@ -1,0 +1,42 @@
+name: Update npm Dependencies
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 0" # Run every Sunday at midnight
+
+jobs:
+  update-npm-deps:
+    runs-on: ubuntu-latest
+    # The GitHub App key lives in this environment, which only `main` may use.
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - name: Create temporary GitHub App Token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
+          private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          # Pushes a branch, opens the pull request and enables auto-merge.
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Update the model tool dependencies
+        uses: alchemaxinc/update-deps/npm@v2
+        with:
+          token: ${{ steps.app.outputs.token }}
+          working-directory: tools/model
+          base-branch: "main"
+          branch-prefix: "update-npm-deps"
+          # A `build` commit makes no release.
+          pr-title: "build: update the model tool dependencies"
+          commit-message: "build: update the model tool dependencies"
+          # A TypeScript update can change how the compiler API reads the SDK types, so it stays pinned.
+          excluded-packages: "typescript"
+          skip-if-pr-exists: "true"
+          auto-merge: "true"
+          merge-method: "squash"
