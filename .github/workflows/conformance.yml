@@ -196,9 +196,21 @@ jobs:
           private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          # Pushes a branch, opens or updates the pull request and enables auto-merge.
+          # Pushes a branch, opens or updates the pull request, and sets auto-merge.
           permission-contents: write
           permission-pull-requests: write
+
+      # Auto-merge goes off before every push. GitHub does not document whether an arming keeps its head pin, so the
+      # enable step arms auto-merge again for the pushed head.
+      - name: Disable auto-merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --head conformance/baseline --state open \
+            --json number,autoMergeRequest --jq '.[] | select(.autoMergeRequest != null) | .number')
+          for number in $numbers; do
+            gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --disable-auto
+          done
 
       - name: Create or update the pull request
         id: pr
@@ -214,7 +226,7 @@ jobs:
           sign-commits: true
 
       # The workflow never merges: `gh pr merge --auto` merges at once when it sees the pull request as ready, and the
-      # App can bypass the ruleset. This mutation only turns auto-merge on, while the head is the reported commit.
+      # App can bypass the ruleset. After the disable step, this mutation arms auto-merge for the pushed head.
       - name: Enable auto-merge
         if: steps.pr.outputs.pull-request-number != ''
         env:
@@ -226,17 +238,13 @@ jobs:
             echo "::error::create-pull-request reported no head commit, so auto-merge stays off."
             exit 1
           fi
-          pr=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json id,autoMergeRequest) || {
+          pr_id=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json id --jq .id) || {
             echo "::error::Cannot read pull request #$PR_NUMBER, so auto-merge stays off. A person must check it and merge it."
             exit 1
           }
-          if [ "$(jq -r '.autoMergeRequest != null' <<< "$pr")" = "true" ]; then
-            echo "Auto-merge is already on for pull request #$PR_NUMBER, so this step leaves it as it is."
-            exit 0
-          fi
           method=$(gh api graphql \
             -f query='mutation($pr: ID!, $head: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $pr, mergeMethod: SQUASH, expectedHeadOid: $head}) { pullRequest { autoMergeRequest { mergeMethod } } } }' \
-            -f pr="$(jq -r '.id' <<< "$pr")" -f head="$HEAD_SHA" \
+            -f pr="$pr_id" -f head="$HEAD_SHA" \
             --jq '.data.enablePullRequestAutoMerge.pullRequest.autoMergeRequest.mergeMethod') || method=""
           if [ "$method" != "SQUASH" ]; then
             echo "::error::GitHub did not enable auto-merge on pull request #$PR_NUMBER. A person must check it and merge it."
