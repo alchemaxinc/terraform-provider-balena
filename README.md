@@ -20,6 +20,8 @@ export BALENA_API_TOKEN="your_balena_api_token"
 
 ```hcl
 terraform {
+  required_version = ">= 1.6"
+
   required_providers {
     balena = {
       source  = "alchemaxinc/balena"
@@ -34,17 +36,49 @@ provider "balena" {
 }
 ```
 
+| Attribute              | Environment variable          | Default                        |
+| ---------------------- | ----------------------------- | ------------------------------ |
+| `api_token`            | `BALENA_API_TOKEN`            | none                           |
+| `api_url`              | `BALENA_API_URL`              | `https://api.balena-cloud.com` |
+| `http_timeout_seconds` | `BALENA_HTTP_TIMEOUT_SECONDS` | `60`                           |
+| `max_retries`          | `BALENA_MAX_RETRIES`          | `5`                            |
+
+`max_retries` applies to 409, 429 and 5xx responses and to transport errors. A `POST` request retries only on 409 and 429.
+
+The provider needs Terraform 1.6 or later, because the examples use `import` blocks with expressions.
+
+### Targets for `api_url`
+
+The provider talks to the `/v7` API root. Only Balena Cloud is tested. You can set `api_url` to another Balena API, for example openBalena. The model is the model of Balena Cloud. If the target rejects a field, the provider leaves that field out of reads, sets it to null and reports it in a warning.
+
 ## Resources & Data Sources
 
-See the [`docs/`](docs/) directory for full schema documentation and the [`examples/`](examples/) directory for usage examples.
+The provider builds 42 resources and 74 data sources at start-up from an embedded model of the Balena v7 API. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`.
+
+## Upgrading from v2
+
+v3 has no compatibility with v2. See [MIGRATION.md](MIGRATION.md).
 
 ## Repository Layout
 
-- `internal/balena/` — thin HTTP client for the Balena Cloud REST API (`/v6/...`).
-- `internal/provider/` — Terraform Plugin Framework provider, resources, and data sources.
-- `schema/` — reference copy of the upstream Balena Pine.js SBVR schema (`balena.sbvr`), used when authoring new resources to confirm field names and relationships. Not consumed at runtime.
-- `docs/` — auto-generated provider documentation (do not edit manually; regenerate with `make docs`).
-- `examples/` — Terraform example snippets for every resource and data source.
+- `internal/model/` loads and validates the embedded model: `data/v7.json`, the overlay, the schema versions and the conformance baseline. It also classifies model changes.
+- `internal/pine/` is the HTTP client for the Balena Pine (OData) API. It handles retries, filters and errors. `pinetest` is a fake Pine server for unit tests.
+- `internal/provider/` is the provider, with one generic resource and one generic data source. Their schemas come from the model.
+- `tools/model/` is the Node adapter that dumps the types of `balena-sdk` to `internal/model/data/v7.json`.
+- `tools/modelcompat/` is the CLI that classifies a model change as `none`, `additive` or `breaking`, and bumps the schema versions.
+- `docs/` holds the generated provider documentation. Do not edit it by hand. Regenerate it with `make docs`.
+- `examples/` holds the Terraform examples.
+
+## How the Model Is Refreshed
+
+A daily workflow dumps the latest `balena-sdk`, validates the result and compares it with `main`.
+
+- An additive change opens one pull request, `feat: update Balena v7 model`. It merges by itself after the required checks pass. It makes a minor release.
+- A breaking change opens `feat!: update Balena v7 model`. Auto-merge is off. A person reviews and merges it. It makes a major release.
+- If the schema does not change, there is no pull request.
+- If `balena-sdk` has a v8 model, the `api-version` job fails and notifies the owner.
+
+A weekly workflow checks the model against the live API. Drift fails the run.
 
 ## Contributing
 

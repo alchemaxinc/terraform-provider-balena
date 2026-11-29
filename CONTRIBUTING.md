@@ -16,20 +16,47 @@ Thank you for your interest in contributing! This document covers the process fo
 2. Clone your fork: `git clone git@github.com:YOUR_USER/terraform-provider-balena.git`
 3. Create a branch: `git checkout -b feat/my-feature`
 4. Make your changes
-5. Run checks: `make lint && make test`
+5. Run checks: `make lint && make test-unit`
 6. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `git commit -m "feat: add widget resource"`
 7. Push and open a pull request against `main`
 
 ## Development
 
 ```shell
-make build          # Build the provider
-make install        # Install locally
-make test           # Unit tests
-make testacc        # Acceptance tests (requires BALENA_API_TOKEN)
-make lint           # Run linters
-make docs           # Generate documentation
+make build              # Build the provider
+make install            # Install locally
+make test-unit          # Unit tests
+make test-integration   # Integration tests (requires BALENA_API_TOKEN)
+make lint               # Run golangci-lint and prettier
+make format             # Format Go and Prettier files
+make vet                # Run go vet
+make docs               # Generate documentation
+make validate-examples  # Validate the example configurations
+make model SDK_VERSION=<version> REPORT=<file>
 ```
+
+Do not edit `docs/` by hand. Run `make docs`. The provider has no hand-written resources. Schemas come from `internal/model/data/v7.json`.
+
+### Regenerating the model
+
+`make model SDK_VERSION=<version> REPORT=<file>` regenerates `internal/model/data/v7.json` from that `balena-sdk` version. `REPORT` is relative to `tools/model`. It lists the members that the dump skipped. The target needs Node (LTS) and runs Prettier on `internal/model/data/`.
+
+### Tests
+
+- **Unit tests:** `make test-unit` runs `go test ./...`. It needs no network. It uses the fake Pine server in `internal/pine/pinetest`.
+- **Integration tests:** `make test-integration` sets `TF_ACC=1`, uses the `integration` build tag and has a timeout of 120 minutes. It needs `BALENA_API_TOKEN` (a user key). Set `BALENA_TEST_ORG_ID` to reuse one organization instead of creating `tf_acc_*` organizations. The CI key cannot delete organizations.
+- **Conformance test:** this checks the model against the live API. Run it alone with `go test -tags=integration -run TestConformance ./internal/provider/` and `BALENA_API_TOKEN`. Set `BALENA_WRITE_VISIBILITY=1` to rewrite `internal/model/data/visibility.json`.
+- **Model tool tests:** `cd tools/model && npm ci --ignore-scripts && npm test`.
+
+## Stacked Pull Requests
+
+Each pull request in a stack targets the branch below it. Open them as drafts. Merge only when the whole stack is approved.
+
+1. Merge from the bottom up, with squash.
+2. After each merge, run `git fetch`.
+3. Rebase the next branch: `git rebase --onto origin/main <old base tip> <next branch> --update-refs`.
+4. Run `git push --force-with-lease` for the remaining stack branches only.
+5. Read `HEAD` again before every rebase.
 
 ## Release Process
 
@@ -48,4 +75,6 @@ CI runs `sync-terraform-version-in-docs` in `check` mode on every pull request, 
 - `feat:` — new feature (minor bump)
 - `fix:` — bug fix (patch bump)
 - `feat!:` / `BREAKING CHANGE:` — breaking change (major bump)
-- `chore:`, `docs:`, `ci:`, `refactor:` — no release
+- `chore:`, `docs:`, `ci:`, `refactor:`, `test:` — no release
+
+The repository squash-merges pull requests, so the pull request title must follow this convention. A commitlint check enforces it. semantic-release releases only on `feat`, `fix`, `perf` and `!`.
