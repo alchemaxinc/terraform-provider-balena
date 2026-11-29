@@ -6,7 +6,7 @@ v3 is a new provider surface on the Balena `/v7` API. v2 used `/v6`. There is no
 
 1. Record the `id` of each v2 resource, because the `import` blocks need these numeric ids. Run `terraform state list` to get the addresses. Then run `terraform state show <address>` for each address, and copy the `id` from the output. Do this step first, because `terraform state show` needs the v2 provider to read the v2 state.
 2. Remove each v2 resource from state: `terraform state rm <address>`. This does not delete anything in Balena.
-3. Change the provider constraint to `~> 3`.
+3. Change the provider constraint to `~> 3`. Then run `terraform init -upgrade` to install v3.
 4. Rewrite the resources for v3. Add an `import` block for each one, with the `id` from step 1.
 5. Run `terraform plan`. It must show no changes after the import. The one exception is the `null_fields` note below.
 
@@ -27,11 +27,23 @@ terraform {
 
 ## Import examples
 
-The `id` in an `import` block is the numeric row id.
+The `id` in an `import` block is the numeric row id that you recorded in step 1.
 
 An application:
 
 ```hcl
+data "balena_organization" "main" {
+  filter = {
+    handle = "my-organization"
+  }
+}
+
+data "balena_device_type" "pi" {
+  filter = {
+    slug = "raspberrypi4-64"
+  }
+}
+
 import {
   to = balena_application.fleet
   id = "1234567"
@@ -44,7 +56,7 @@ resource "balena_application" "fleet" {
 }
 ```
 
-An environment variable:
+An environment variable of that application. This snippet builds on the application snippet above, which declares `balena_application.fleet`:
 
 ```hcl
 import {
