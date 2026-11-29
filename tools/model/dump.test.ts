@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 interface Field {
   apiName: string;
@@ -25,6 +25,7 @@ interface Entity {
 
 interface Model {
   version: number;
+  schemaVersion: number;
   source: { package: string; version: string; apiVersion: string };
   entities: Entity[];
 }
@@ -38,12 +39,22 @@ interface RunResult {
 }
 
 const dump = path.join(import.meta.dirname, "dump.ts");
-const fixture = path.join(import.meta.dirname, "testdata", "fixture.d.ts");
+const fixture = path.join(import.meta.dirname, "testdata", "v7.d.ts");
 
-function run(dts = fixture): RunResult {
+function tempDir(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-dump-"));
-  const out = path.join(dir, "out.json");
-  const report = path.join(dir, "report.md");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function writeModel(t: TestContext, name: string, text: string): string {
+  const file = path.join(tempDir(t), name);
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+function run(t: TestContext, dts = fixture, out = path.join(tempDir(t), "out.json")): RunResult {
+  const report = path.join(path.dirname(out), "report.md");
   const result = spawnSync(process.execPath, [dump, dts, out, report], { encoding: "utf8" });
   const exists = fs.existsSync(out);
   return {
@@ -71,21 +82,21 @@ function field(model: Model, entity: string, apiName: string): Field {
   return f;
 }
 
-test("entity names prefer a synonym without double underscores", () => {
-  const { model } = run();
+test("entity names prefer a synonym without double underscores", (t) => {
+  const { model } = run(t);
   const e = entityOf(model, "user__has__public_key");
   assert.strictEqual(e.terraformName, "user_public_key");
   assert.deepStrictEqual(e.synonyms, ["user_public_key"]);
 });
 
-test("field names are lower-cased and reserved names get a _field suffix", () => {
-  const { model } = run();
+test("field names are lower-cased and reserved names get a _field suffix", (t) => {
+  const { model } = run(t);
   assert.strictEqual(field(model, "application", "includes__SLA").terraformName, "includes__sla");
   assert.strictEqual(field(model, "application", "provider").terraformName, "provider_field");
 });
 
-test("every reserved name gets a _field suffix", () => {
-  const { model } = run();
+test("every reserved name gets a _field suffix", (t) => {
+  const { model } = run(t);
   const reserved = [
     "connection",
     "count",
@@ -104,14 +115,14 @@ test("every reserved name gets a _field suffix", () => {
   }
 });
 
-test("a leading underscore is a valid name", () => {
-  const { status, model } = run();
+test("a leading underscore is a valid name", (t) => {
+  const { status, model } = run(t);
   assert.strictEqual(status, 0);
   assert.strictEqual(field(model, "application", "_x").terraformName, "_x");
 });
 
-test("references become integers with their target", () => {
-  const { model } = run();
+test("references become integers with their target", (t) => {
+  const { model } = run(t);
   assert.deepStrictEqual(field(model, "application", "organization"), {
     apiName: "organization",
     terraformName: "organization",
@@ -127,16 +138,16 @@ test("references become integers with their target", () => {
   assert.strictEqual(f.reference, "release");
 });
 
-test("string-literal unions become enums", () => {
-  const { model } = run();
+test("string-literal unions become enums", (t) => {
+  const { model } = run(t);
   const f = field(model, "application", "is_of__class");
   assert.strictEqual(f.kind, "string");
   assert.strictEqual(f.declaredType, "enum");
   assert.deepStrictEqual(f.enum, ["fleet", "block", "app"]);
 });
 
-test("declared SBVR types map to kinds", () => {
-  const { model } = run();
+test("declared SBVR types map to kinds", (t) => {
+  const { model } = run(t);
   assert.strictEqual(field(model, "application", "created_at").kind, "datetime");
   assert.strictEqual(field(model, "application", "composition").kind, "json");
   assert.strictEqual(field(model, "application", "ratio").kind, "float");
@@ -146,40 +157,55 @@ test("declared SBVR types map to kinds", () => {
   assert.strictEqual(field(model, "application", "logo").kind, "webresource");
 });
 
-test("experimental and hand-typed members are skipped and reported", () => {
-  const { model, report } = run();
+test("experimental and hand-typed members are skipped and reported", (t) => {
+  const { model, report } = run(t);
   assert.strictEqual(maybeField(model, "application", "can_x"), undefined);
   assert.strictEqual(maybeField(model, "application", "plain"), undefined);
-  const skipped = report.split("## Unknown type names")[0];
-  assert.match(skipped, /## Skipped members/);
-  assert.match(skipped, /can_x/);
-  assert.match(skipped, /plain/);
+  assert.match(report, /## Skipped members/);
+  assert.match(report, /can_x/);
+  assert.match(report, /plain/);
 });
 
-test("unknown Types names fall back to the resolved kind and are reported", () => {
-  const { model, report } = run();
-  const f = field(model, "application", "weird");
-  assert.strictEqual(f.kind, "string");
-  assert.strictEqual(f.declaredType, "Fancy");
-  const unknown = report.split("## Unknown type names")[1];
-  assert.match(unknown, /Fancy/);
+test("an SBVR type without a kind stops the dump", (t) => {
+  const dts = writeModel(
+    t,
+    "v7.d.ts",
+    `type Types = { Integer: { Read: number; Write: number }; Fancy: { Read: string; Write: string } };
+interface A { Read: { id: Types['Integer']['Read'] }; Write: {} }
+export default interface $Model { a: A }
+`,
+  );
+  const result = run(t, dts);
+  assert.strictEqual(result.status, 1);
+  assert.match(result.stderr, /the SBVR types Fancy have no kind/);
+  assert.strictEqual(result.raw, null);
 });
 
-test("the Date type is unknown, not a datetime", () => {
-  const { model, report } = run();
-  const f = field(model, "application", "due_on");
-  assert.strictEqual(f.kind, "string");
-  assert.strictEqual(f.declaredType, "Date");
-  assert.match(report.split("## Unknown type names")[1], /`Date`/);
+test("the API version comes from the file name", (t) => {
+  const dts = writeModel(t, "v9.d.ts", fs.readFileSync(fixture, "utf8"));
+  assert.strictEqual(run(t, dts).model.source.apiVersion, "v9");
+
+  const misnamed = writeModel(t, "model.d.ts", fs.readFileSync(fixture, "utf8"));
+  const result = run(t, misnamed);
+  assert.strictEqual(result.status, 1);
+  assert.match(result.stderr, /is not named v<N>\.d\.ts/);
 });
 
-test("optional reverse navigations are ignored", () => {
-  const { model } = run();
+test("the schema version of the previous output is kept", (t) => {
+  const out = path.join(tempDir(t), "out.json");
+  assert.strictEqual(run(t, fixture, out).model.schemaVersion, 1);
+  const previous = JSON.parse(fs.readFileSync(out, "utf8"));
+  fs.writeFileSync(out, JSON.stringify({ ...previous, schemaVersion: 4 }));
+  assert.strictEqual(run(t, fixture, out).model.schemaVersion, 4);
+});
+
+test("optional reverse navigations are ignored", (t) => {
+  const { model } = run(t);
   assert.strictEqual(maybeField(model, "application", "owns__device"), undefined);
 });
 
-test("writable follows the Write block", () => {
-  const { model } = run();
+test("writable follows the Write block", (t) => {
+  const { model } = run(t);
   const role = entityOf(model, "role");
   assert.ok(role.fields.length > 0);
   assert.ok(role.fields.every((f) => f.writable === false));
@@ -187,31 +213,31 @@ test("writable follows the Write block", () => {
   assert.strictEqual(field(model, "application", "composition").writable, false);
 });
 
-test("entities are sorted and source is described", () => {
-  const { model } = run();
+test("entities are sorted and source is described", (t) => {
+  const { model } = run(t);
   const names = model.entities.map((e) => e.name);
   assert.deepStrictEqual(names, [...names].sort());
   assert.strictEqual(model.version, 1);
+  assert.strictEqual(model.schemaVersion, 1);
   assert.strictEqual(model.source.package, "balena-sdk");
   assert.strictEqual(model.source.apiVersion, "v7");
 });
 
-test("colliding terraform names fail", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-collide-"));
-  const dts = path.join(dir, "collide.d.ts");
-  fs.writeFileSync(
-    dts,
+test("colliding terraform names fail", (t) => {
+  const dts = writeModel(
+    t,
+    "v7.d.ts",
     `type Types = { Integer: { Read: number; Write: number } };
 interface A { Read: { id: Types['Integer']['Read'] }; Write: {} }
 interface B { Read: { id: Types['Integer']['Read'] }; Write: {} }
 export default interface $Model { Foo: A; foo: B }
 `,
   );
-  const result = run(dts);
+  const result = run(t, dts);
   assert.strictEqual(result.status, 1);
   assert.match(result.stderr, /collision/);
 });
 
-test("output is deterministic", () => {
-  assert.strictEqual(run().raw, run().raw);
+test("output is deterministic", (t) => {
+  assert.strictEqual(run(t).raw, run(t).raw);
 });

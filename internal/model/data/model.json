@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "schemaVersion": 1,
   "source": {
     "package": "balena-sdk",
     "version": "23.2.32",

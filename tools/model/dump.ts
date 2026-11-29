@@ -27,19 +27,32 @@ interface EntityEntry {
   names: string[];
 }
 
-const KINDS: Record<string, Kind> = {
-  Integer: "integer",
-  "Big Integer": "integer",
-  Serial: "integer",
-  "Short Text": "string",
-  Text: "string",
-  Hashed: "string",
-  "Date Time": "datetime",
-  JSON: "json",
-  Real: "float",
-  WebResource: "webresource",
-  Boolean: "boolean",
-};
+// KINDS must name every key of the Types map that the SDK imports from @balena/sbvr-types, so that a new SBVR type
+// stops the dump instead of getting a guessed kind. Date is a string, because a date without a time is not RFC 3339.
+const KINDS = new Map<string, Kind>([
+  ["Big Integer", "integer"],
+  ["Big Serial", "integer"],
+  ["Boolean", "boolean"],
+  ["Case Insensitive Text", "string"],
+  ["Color", "json"],
+  ["ConceptType", "integer"],
+  ["Date", "string"],
+  ["Date Time", "datetime"],
+  ["Date Time Range", "json"],
+  ["File", "json"],
+  ["ForeignKey", "integer"],
+  ["Hashed", "string"],
+  ["Integer", "integer"],
+  ["Interval", "integer"],
+  ["JSON", "json"],
+  ["Real", "float"],
+  ["SHA", "string"],
+  ["Serial", "integer"],
+  ["Short Text", "string"],
+  ["Text", "string"],
+  ["Time", "string"],
+  ["WebResource", "webresource"],
+]);
 
 const RESERVED = new Set([
   "connection",
@@ -55,6 +68,7 @@ const RESERVED = new Set([
   "select",
 ]);
 const VALID_NAME = /^[a-z_][a-z0-9_]*$/;
+const MODEL_FILE = /^(v[0-9]+)\.d\.ts$/;
 
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
@@ -99,13 +113,27 @@ function stringLiterals(typeNode: ts.TypeNode): string[] | null {
   return values;
 }
 
-function resolvedKind(checker: ts.TypeChecker, typeNode: ts.TypeNode): Kind {
-  const parts = unionParts(typeNode).filter((p) => !isNullNode(p));
-  const flags = parts.map((p) => checker.getTypeFromTypeNode(p).flags);
-  if (flags.every((f) => f & ts.TypeFlags.StringLike)) return "string";
-  if (flags.every((f) => f & ts.TypeFlags.NumberLike)) return "float";
-  if (flags.every((f) => f & ts.TypeFlags.BooleanLike)) return "boolean";
-  return "string";
+function sbvrTypeNames(checker: ts.TypeChecker, source: ts.SourceFile): string[] {
+  let names: string[] | undefined;
+  const visit = (node: ts.Node): void => {
+    if (names) return;
+    if (ts.isTypeReferenceNode(node) && node.typeName.getText() === "Types") {
+      names = checker
+        .getTypeFromTypeNode(node)
+        .getProperties()
+        .map((p) => p.name);
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return names ?? fail("no Types map found");
+}
+
+function previousSchemaVersion(outPath: string): number {
+  if (!fs.existsSync(outPath)) return 1;
+  const value = JSON.parse(fs.readFileSync(outPath, "utf8")).schemaVersion;
+  return Number.isInteger(value) && value > 0 ? value : 1;
 }
 
 function terraformFieldName(apiName: string): string {
@@ -119,7 +147,8 @@ function propertyNode(members: ts.NodeArray<ts.TypeElement>, name: string): ts.P
 
 function main(): void {
   const [dts, outPath, reportPath] = process.argv.slice(2);
-  if (!dts || !outPath || !reportPath) fail("usage: dump.ts <v7.d.ts> <out.json> <report.md>");
+  if (!dts || !outPath || !reportPath) fail("usage: dump.ts <vN.d.ts> <out.json> <report.md>");
+  const apiVersion = MODEL_FILE.exec(path.basename(dts))?.[1] ?? fail(`${dts} is not named v<N>.d.ts`);
 
   const program = ts.createProgram([dts], { noEmit: true, skipLibCheck: true });
   const checker = program.getTypeChecker();
@@ -135,6 +164,9 @@ function main(): void {
   });
   if (!model) fail("no $Model interface found");
 
+  const unmapped = sbvrTypeNames(checker, source).filter((name) => !KINDS.has(name));
+  if (unmapped.length) fail(`the SBVR types ${unmapped.join(", ")} have no kind in KINDS`);
+
   const entities = new Map<string, EntityEntry>();
   for (const member of model.members) {
     if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeReferenceNode(member.type)) continue;
@@ -146,7 +178,6 @@ function main(): void {
   }
 
   const skipped: string[] = [];
-  const unknown = new Map<string, string[]>();
   const result: Entity[] = [];
 
   for (const { iface, names } of entities.values()) {
@@ -184,13 +215,7 @@ function main(): void {
 
         if (typesMatch) {
           declaredType = typesMatch[1];
-          kind = KINDS[declaredType];
-          if (!kind) {
-            kind = resolvedKind(checker, m.type);
-            const uses = unknown.get(declaredType) ?? [];
-            uses.push(where);
-            unknown.set(declaredType, uses);
-          }
+          kind = KINDS.get(declaredType) ?? fail(`${where} has the type ${declaredType}, which Types does not have`);
         } else if (text.includes("__id")) {
           declaredType = "reference";
           kind = "integer";
@@ -244,18 +269,14 @@ function main(): void {
 
   const output = {
     version: 1,
-    source: { package: "balena-sdk", version: sdkVersion(dts), apiVersion: "v7" },
+    schemaVersion: previousSchemaVersion(outPath),
+    source: { package: "balena-sdk", version: sdkVersion(dts), apiVersion },
     entities: result,
   };
   fs.writeFileSync(outPath, `${JSON.stringify(output, null, 2)}\n`);
 
-  const sections: string[] = [];
-  if (skipped.length) sections.push(`## Skipped members\n\n${skipped.map((s) => `- ${s}`).join("\n")}\n`);
-  if (unknown.size) {
-    const lines = [...unknown].map(([type, uses]) => `- \`${type}\`: ${uses.map((u) => `\`${u}\``).join(", ")}`);
-    sections.push(`## Unknown type names\n\n${lines.join("\n")}\n`);
-  }
-  fs.writeFileSync(reportPath, sections.join("\n"));
+  const report = skipped.length ? `## Skipped members\n\n${skipped.map((s) => `- ${s}`).join("\n")}\n` : "";
+  fs.writeFileSync(reportPath, report);
 }
 
 main();

@@ -8,8 +8,6 @@ export type Types = {
   Hashed: { Read: string; Write: string };
   WebResource: { Read: object; Write: object };
   Boolean: { Read: boolean; Write: boolean };
-  Fancy: { Read: string; Write: string };
-  Date: { Read: string; Write: string };
 };
 
 export interface Organization {
@@ -43,8 +41,6 @@ export interface Application {
     ratio: Types["Real"]["Read"];
     secret_hash: Types["Hashed"]["Read"];
     logo: Types["WebResource"]["Read"];
-    weird: Types["Fancy"]["Read"];
-    due_on: Types["Date"]["Read"];
     includes__SLA: Types["Short Text"]["Read"];
     provider: Types["Short Text"]["Read"];
     connection: Types["Short Text"]["Read"];

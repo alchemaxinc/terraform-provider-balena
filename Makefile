@@ -67,14 +67,16 @@ validate-examples: install ## Validate all example Terraform configs
 		(cd "$$dir" && terraform validate) || exit 1; \
 	done
 
-SDK_VERSION ?= $(shell node -p "require('./internal/model/data/v7.json').source.version")
+MODEL_TOOL := tools/model
+MODEL_FILE := internal/model/data/model.json
+SDK_VERSION ?= $(shell jq -r .source.version $(MODEL_FILE))
 REPORT ?= /tmp/model-report.md
 
 .PHONY: model
-model: ## Regenerate internal/model/data/v7.json from balena-sdk (SDK_VERSION, REPORT)
-	cd tools/model && npm ci --ignore-scripts \
-		&& npm install --ignore-scripts --no-save balena-sdk@$(SDK_VERSION) \
-		&& node dump.ts node_modules/balena-sdk/es2018/types/v7.d.ts ../../internal/model/data/v7.json $(REPORT)
+model: ## Regenerate internal/model/data/model.json from the newest API model in balena-sdk (SDK_VERSION, REPORT)
+	npm --prefix $(MODEL_TOOL) ci --ignore-scripts
+	npm --prefix $(MODEL_TOOL) install --ignore-scripts --no-save balena-sdk@$(SDK_VERSION)
+	node $(MODEL_TOOL)/dump.ts "$$(ls $(MODEL_TOOL)/node_modules/balena-sdk/es2018/types/v*.d.ts | sort -V | tail -n 1)" $(MODEL_FILE) $(REPORT)
 	npx prettier@3.3.3 --write internal/model/data/
 
 .PHONY: clean
