@@ -45,16 +45,28 @@ func shouldRetry(resp *resty.Response, err error) bool {
 // use its exponential backoff. A wait over MAX_RETRY_WAIT is an error, which stops the retries.
 func retryAfter(_ *resty.Client, resp *resty.Response) (time.Duration, error) {
 	value := strings.TrimSpace(resp.Header().Get("Retry-After"))
-	var wait time.Duration
-	if secs, err := strconv.Atoi(value); err == nil && secs > 0 {
-		wait = time.Duration(secs) * time.Second
-	} else if t, err := http.ParseTime(value); err == nil {
-		wait = max(time.Until(t), 0)
+	tooLong := fmt.Errorf("%w: Retry-After is %q, and the limit is %s", errRetryWaitTooLong, value, MAX_RETRY_WAIT)
+	// The seconds are compared before they become a Duration, which a huge value would overflow.
+	secs, err := strconv.ParseInt(value, 10, 64)
+	switch {
+	case errors.Is(err, strconv.ErrRange) && !strings.HasPrefix(value, "-"):
+		return 0, tooLong
+	case err == nil && secs > int64(MAX_RETRY_WAIT/time.Second):
+		return 0, tooLong
+	case err == nil && secs > 0:
+		return time.Duration(secs) * time.Second, nil
+	case err == nil:
+		return 0, nil
 	}
+	t, err := http.ParseTime(value)
+	if err != nil {
+		return 0, nil
+	}
+	wait := time.Until(t)
 	if wait > MAX_RETRY_WAIT {
-		return 0, fmt.Errorf("%w: it asked for %s, and the limit is %s", errRetryWaitTooLong, wait.Round(time.Second), MAX_RETRY_WAIT)
+		return 0, tooLong
 	}
-	return wait, nil
+	return max(wait, 0), nil
 }
 
 // silentLogger keeps resty from writing to stderr, which Terraform shows to the user.

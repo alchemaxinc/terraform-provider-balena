@@ -234,7 +234,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 	}
 	resp, err := req.Execute(method, path)
 	if errors.Is(err, errRetryWaitTooLong) {
-		return nil, fmt.Errorf("%s %s: HTTP %d: %w", method, withoutQuery(path), resp.StatusCode(), err)
+		return nil, &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode(), Body: err.Error()}
 	}
 	if err != nil {
 		return nil, fmt.Errorf("executing request: %w", redactURL(err))

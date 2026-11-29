@@ -4,6 +4,7 @@ package pine
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,6 +37,8 @@ func TestRetryAfter(t *testing.T) {
 		{"garbage", 0, 0},
 		{"", 0, 0},
 		{"600", 10 * time.Minute, 10 * time.Minute},
+		{"-5", 0, 0},
+		{"-99999999999999999999", 0, 0},
 	} {
 		got, err := retryAfter(nil, header(tc.value))
 		if err != nil || got < tc.min || got > tc.max {
@@ -45,22 +48,31 @@ func TestRetryAfter(t *testing.T) {
 }
 
 func TestLongRetryAfterFailsAtOnce(t *testing.T) {
-	var calls int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&calls, 1)
-		w.Header().Set("Retry-After", "3600")
-		w.WriteHeader(http.StatusTooManyRequests)
-	}))
-	defer srv.Close()
+	for _, value := range []string{
+		"3600",
+		"18446744074",
+		"99999999999999999999",
+		time.Now().Add(time.Hour).UTC().Format(http.TimeFormat),
+	} {
+		var calls int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			atomic.AddInt32(&calls, 1)
+			w.Header().Set("Retry-After", value)
+			w.WriteHeader(http.StatusTooManyRequests)
+		}))
 
-	c := New(srv.URL, "v7", "tok", "ua", WithRetryWait(time.Millisecond))
-	start := time.Now()
-	_, err := c.Get(context.Background(), "application", 7, nil)
-	if err == nil || !strings.Contains(err.Error(), "GET /v7/application(7): HTTP 429") || !strings.Contains(err.Error(), "1h0m0s") {
-		t.Fatalf("err = %v", err)
-	}
-	if got := atomic.LoadInt32(&calls); got != 1 || time.Since(start) > 5*time.Second {
-		t.Errorf("calls = %d after %v, want one call and no wait", got, time.Since(start))
+		c := New(srv.URL, "v7", "tok", "ua", WithRetryWait(time.Millisecond))
+		start := time.Now()
+		_, err := c.Create(context.Background(), "application", map[string]any{"app_name": "a"})
+		srv.Close()
+		var perr *Error
+		if !errors.As(err, &perr) || perr.StatusCode != http.StatusTooManyRequests ||
+			!strings.Contains(err.Error(), "POST /v7/application: HTTP 429") || !strings.Contains(err.Error(), "limit is 10m0s") {
+			t.Errorf("Retry-After %q: err = %v, want a *pine.Error with status 429", value, err)
+		}
+		if got := atomic.LoadInt32(&calls); got != 1 || time.Since(start) > 5*time.Second {
+			t.Errorf("Retry-After %q: %d calls after %v, want one call and no wait", value, got, time.Since(start))
+		}
 	}
 }
 
