@@ -6,7 +6,7 @@ description: |-
   Reads a Balena credit_bundle. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_credit_bundle (Data Source)
+# `balena_credit_bundle` (Data Source)
 
 Reads a Balena `credit_bundle`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

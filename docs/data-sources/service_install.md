@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device__installs__application__has__service_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_service_install (Data Source)
+# `balena_service_install` (Data Source)
 
 Reads a Balena `device__installs__application__has__service_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device_type__is_referenced_by__alias. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_device_type_alias (Data Source)
+# `balena_device_type_alias` (Data Source)
 
 Reads a Balena `device_type__is_referenced_by__alias`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

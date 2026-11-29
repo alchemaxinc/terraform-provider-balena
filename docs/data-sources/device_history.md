@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device_history. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_device_history (Data Source)
+# `balena_device_history` (Data Source)
 
 Reads a Balena `device_history`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena subscription__discounts__plan__offers__feature. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_subscription_addon_discount (Data Source)
+# `balena_subscription_addon_discount` (Data Source)
 
 Reads a Balena `subscription__discounts__plan__offers__feature`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

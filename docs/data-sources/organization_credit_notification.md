@@ -6,7 +6,7 @@ description: |-
   Reads a Balena organization__owns_credit_notification_for__feature. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_organization_credit_notification (Data Source)
+# `balena_organization_credit_notification` (Data Source)
 
 Reads a Balena `organization__owns_credit_notification_for__feature`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

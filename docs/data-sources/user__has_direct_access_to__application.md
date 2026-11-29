@@ -6,7 +6,7 @@ description: |-
   Reads a Balena user__has_direct_access_to__application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_user**has_direct_access_to**application (Data Source)
+# `balena_user__has_direct_access_to__application` (Data Source)
 
 Reads a Balena `user__has_direct_access_to__application`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena subscription_prepaid_addon. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_subscription_prepaid_addon (Data Source)
+# `balena_subscription_prepaid_addon` (Data Source)
 
 Reads a Balena `subscription_prepaid_addon`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena team. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_team (Data Source)
+# `balena_team` (Data Source)
 
 Reads a Balena `team`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

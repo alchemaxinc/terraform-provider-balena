@@ -6,7 +6,7 @@ description: |-
   Reads a Balena oauth_application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_oauth_application (Data Source)
+# `balena_oauth_application` (Data Source)
 
 Reads a Balena `oauth_application`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application_type. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application_type (Data Source)
+# `balena_application_type` (Data Source)
 
 Reads a Balena `application_type`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

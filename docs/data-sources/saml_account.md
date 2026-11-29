@@ -6,7 +6,7 @@ description: |-
   Reads a Balena saml_account. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_saml_account (Data Source)
+# `balena_saml_account` (Data Source)
 
 Reads a Balena `saml_account`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

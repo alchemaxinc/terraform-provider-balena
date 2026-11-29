@@ -6,7 +6,7 @@ description: |-
   Reads a Balena image__is_part_of__release__has__label_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_image_label (Data Source)
+# `balena_image_label` (Data Source)
 
 Reads a Balena `image__is_part_of__release__has__label_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

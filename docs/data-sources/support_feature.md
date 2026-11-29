@@ -6,7 +6,7 @@ description: |-
   Reads a Balena support_feature. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_support_feature (Data Source)
+# `balena_support_feature` (Data Source)
 
 Reads a Balena `support_feature`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

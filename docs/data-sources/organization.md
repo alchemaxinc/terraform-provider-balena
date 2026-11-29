@@ -6,7 +6,7 @@ description: |-
   Reads a Balena organization. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_organization (Data Source)
+# `balena_organization` (Data Source)
 
 Reads a Balena `organization`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

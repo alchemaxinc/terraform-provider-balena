@@ -6,7 +6,7 @@ description: |-
   Reads a Balena identity_provider. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_identity_provider (Data Source)
+# `balena_identity_provider` (Data Source)
 
 Reads a Balena `identity_provider`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

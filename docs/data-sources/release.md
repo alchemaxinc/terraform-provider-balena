@@ -6,7 +6,7 @@ description: |-
   Reads a Balena release. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_release (Data Source)
+# `balena_release` (Data Source)
 
 Reads a Balena `release`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

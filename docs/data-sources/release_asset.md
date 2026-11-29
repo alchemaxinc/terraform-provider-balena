@@ -6,7 +6,7 @@ description: |-
   Reads a Balena release__has__asset_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_release_asset (Data Source)
+# `balena_release_asset` (Data Source)
 
 Reads a Balena `release__has__asset_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

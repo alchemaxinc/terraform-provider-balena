@@ -6,7 +6,7 @@ description: |-
   Reads a Balena user. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_user (Data Source)
+# `balena_user` (Data Source)
 
 Reads a Balena `user`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

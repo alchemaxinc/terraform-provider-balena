@@ -6,7 +6,7 @@ description: |-
   Reads a Balena support_tier. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_support_tier (Data Source)
+# `balena_support_tier` (Data Source)
 
 Reads a Balena `support_tier`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

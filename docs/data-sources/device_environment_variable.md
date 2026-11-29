@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device__has__env_var_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_device_environment_variable (Data Source)
+# `balena_device_environment_variable` (Data Source)
 
 Reads a Balena `device__has__env_var_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

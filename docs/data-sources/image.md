@@ -6,7 +6,7 @@ description: |-
   Reads a Balena image. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_image (Data Source)
+# `balena_image` (Data Source)
 
 Reads a Balena `image`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

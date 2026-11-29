@@ -6,7 +6,7 @@ description: |-
   Reads a Balena organization__is_authorized_by__identity_provider. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_identity_provider_membership (Data Source)
+# `balena_identity_provider_membership` (Data Source)
 
 Reads a Balena `organization__is_authorized_by__identity_provider`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

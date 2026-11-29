@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application__has__service_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_service (Data Source)
+# `balena_service` (Data Source)
 
 Reads a Balena `application__has__service_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena user__is_member_of__organization__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_organization_membership_tag (Data Source)
+# `balena_organization_membership_tag` (Data Source)
 
 Reads a Balena `user__is_member_of__organization__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

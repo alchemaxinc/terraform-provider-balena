@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application_membership_role. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application_membership_role (Data Source)
+# `balena_application_membership_role` (Data Source)
 
 Reads a Balena `application_membership_role`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

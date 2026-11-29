@@ -6,7 +6,7 @@ description: |-
   Reads a Balena actor. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_actor (Data Source)
+# `balena_actor` (Data Source)
 
 Reads a Balena `actor`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_device_tag (Data Source)
+# `balena_device_tag` (Data Source)
 
 Reads a Balena `device__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

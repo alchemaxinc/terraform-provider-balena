@@ -6,7 +6,7 @@ description: |-
   Reads a Balena plan__has__discount_code. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_plan**has**discount_code (Data Source)
+# `balena_plan__has__discount_code` (Data Source)
 
 Reads a Balena `plan__has__discount_code`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

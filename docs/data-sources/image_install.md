@@ -6,7 +6,7 @@ description: |-
   Reads a Balena device__installs__image. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_image_install (Data Source)
+# `balena_image_install` (Data Source)
 
 Reads a Balena `device__installs__image`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

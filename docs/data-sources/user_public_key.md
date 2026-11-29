@@ -6,7 +6,7 @@ description: |-
   Reads a Balena user__has__public_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_user_public_key (Data Source)
+# `balena_user_public_key` (Data Source)
 
 Reads a Balena `user__has__public_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

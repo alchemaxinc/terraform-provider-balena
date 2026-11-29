@@ -6,7 +6,7 @@ description: |-
   Reads a Balena recovery_two_factor. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_recovery_two_factor (Data Source)
+# `balena_recovery_two_factor` (Data Source)
 
 Reads a Balena `recovery_two_factor`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

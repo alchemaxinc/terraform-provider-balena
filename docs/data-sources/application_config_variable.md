@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application__has__config_var_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application_config_variable (Data Source)
+# `balena_application_config_variable` (Data Source)
 
 Reads a Balena `application__has__config_var_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

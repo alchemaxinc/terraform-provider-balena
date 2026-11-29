@@ -6,7 +6,7 @@ description: |-
   Reads a Balena oauth_application_authorization. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_oauth_application_authorization (Data Source)
+# `balena_oauth_application_authorization` (Data Source)
 
 Reads a Balena `oauth_application_authorization`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

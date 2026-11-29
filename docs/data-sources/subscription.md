@@ -6,7 +6,7 @@ description: |-
   Reads a Balena subscription. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_subscription (Data Source)
+# `balena_subscription` (Data Source)
 
 Reads a Balena `subscription`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

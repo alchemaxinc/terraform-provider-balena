@@ -6,7 +6,7 @@ description: |-
   Reads a Balena delta. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_delta (Data Source)
+# `balena_delta` (Data Source)
 
 Reads a Balena `delta`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

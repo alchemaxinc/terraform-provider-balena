@@ -6,7 +6,7 @@ description: |-
   Reads a Balena social_service_account. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_social_service_account (Data Source)
+# `balena_social_service_account` (Data Source)
 
 Reads a Balena `social_service_account`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

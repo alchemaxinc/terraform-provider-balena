@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application__has__domain. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application_domain_mapping (Data Source)
+# `balena_application_domain_mapping` (Data Source)
 
 Reads a Balena `application__has__domain`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

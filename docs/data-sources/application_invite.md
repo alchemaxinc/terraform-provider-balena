@@ -6,7 +6,7 @@ description: |-
   Reads a Balena invitee__is_invited_to__application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application_invite (Data Source)
+# `balena_application_invite` (Data Source)
 
 Reads a Balena `invitee__is_invited_to__application`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

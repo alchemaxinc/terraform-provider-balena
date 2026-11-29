@@ -6,7 +6,7 @@ description: |-
   Reads a Balena team__grants_access_to__application. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_team_application_access (Data Source)
+# `balena_team_application_access` (Data Source)
 
 Reads a Balena `team__grants_access_to__application`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

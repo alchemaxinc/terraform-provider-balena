@@ -6,7 +6,7 @@ description: |-
   Reads a Balena plan. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_plan (Data Source)
+# `balena_plan` (Data Source)
 
 Reads a Balena `plan`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

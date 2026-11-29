@@ -6,7 +6,7 @@ description: |-
   Reads a Balena cpu_architecture. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_cpu_architecture (Data Source)
+# `balena_cpu_architecture` (Data Source)
 
 Reads a Balena `cpu_architecture`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

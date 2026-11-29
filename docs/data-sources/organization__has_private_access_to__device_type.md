@@ -6,7 +6,7 @@ description: |-
   Reads a Balena organization__has_private_access_to__device_type. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_organization**has_private_access_to**device_type (Data Source)
+# `balena_organization__has_private_access_to__device_type` (Data Source)
 
 Reads a Balena `organization__has_private_access_to__device_type`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

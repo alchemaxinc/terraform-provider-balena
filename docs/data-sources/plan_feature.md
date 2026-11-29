@@ -6,7 +6,7 @@ description: |-
   Reads a Balena plan__provides__feature. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_plan_feature (Data Source)
+# `balena_plan_feature` (Data Source)
 
 Reads a Balena `plan__provides__feature`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

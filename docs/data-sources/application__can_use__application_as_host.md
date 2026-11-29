@@ -6,7 +6,7 @@ description: |-
   Reads a Balena application__can_use__application_as_host. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_application**can_use**application_as_host (Data Source)
+# `balena_application__can_use__application_as_host` (Data Source)
 
 Reads a Balena `application__can_use__application_as_host`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

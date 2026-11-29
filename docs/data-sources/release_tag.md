@@ -6,7 +6,7 @@ description: |-
   Reads a Balena release__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_release_tag (Data Source)
+# `balena_release_tag` (Data Source)
 
 Reads a Balena `release__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 

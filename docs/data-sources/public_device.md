@@ -6,7 +6,7 @@ description: |-
   Reads a Balena public_device. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_public_device (Data Source)
+# `balena_public_device` (Data Source)
 
 Reads a Balena `public_device`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
