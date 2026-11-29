@@ -312,14 +312,20 @@ jobs:
           body-path: ${{ runner.temp }}/proposal/pr-body.md
           sign-commits: true
 
-      # Auto-merge goes on after the push. Before the push, the branch can hold an older breaking commit that has
-      # passed its checks.
+      # Auto-merge goes on after the push, pinned to the commit that create-pull-request reports. The App can bypass the
+      # ruleset, so gh must not merge an older commit that it saw as ready.
       - name: Enable auto-merge
         if: env.MODE == 'normal' && needs.classify.outputs.class == 'additive' && steps.pr.outputs.pull-request-number != ''
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
-        run: gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto
+          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::create-pull-request reported no head commit, so auto-merge stays off."
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --auto --match-head-commit "$HEAD_SHA"
 
       - name: Delete old rehearsal branches
         if: *rehearsal
