@@ -8,7 +8,9 @@ v3 is a new provider surface on the Balena `/v7` API. v2 used `/v6`. There is no
 2. Remove each v2 resource from state: `terraform state rm <address>`. This does not delete anything in Balena.
 3. Change the provider constraint to `~> 3`. Then run `terraform init -upgrade` to install v3.
 4. Rewrite the resources for v3. Add an `import` block for each one, with the `id` from step 1.
-5. Run `terraform plan`. It must show no changes after the import. The one exception is the `null_fields` note below.
+5. Run `terraform plan`. Check that it only imports the resources, and changes nothing in Balena. The one exception is the `null_fields` note below.
+6. Run `terraform apply`. This records the imports in the state.
+7. Run `terraform plan` again. It must show no changes.
 
 The `import` blocks need Terraform 1.6 or later.
 

@@ -43,13 +43,13 @@ provider "balena" {
 | `http_timeout_seconds` | `BALENA_HTTP_TIMEOUT_SECONDS` | `60`                           |
 | `max_retries`          | `BALENA_MAX_RETRIES`          | `5`                            |
 
-`max_retries` applies to 409, 429 and 5xx responses and to transport errors. A `POST` request retries only on 409 and 429.
+`max_retries` applies to 409, 429, 500, 502, 503 and 504 responses and to transport errors. A `POST` request retries only on 409 and 429, because the API may already have created the row. If the API asks for a wait of more than 10 minutes in `Retry-After`, the request fails at once.
 
 The provider needs Terraform 1.6 or later, because the examples use `import` blocks with expressions.
 
 ### Targets for `api_url`
 
-The provider talks to the API version of its embedded model, which `source.apiVersion` in `internal/model/data/model.json` names. Only Balena Cloud is tested. You can set `api_url` to another Balena API, for example openBalena. The model is the model of Balena Cloud. If the target rejects a field, the provider leaves that field out of reads, sets it to null and reports it in a warning.
+The provider talks to the API version of its embedded model, which `source.apiVersion` in `internal/model/data/model.json` names. Only Balena Cloud is tested. You can set `api_url` to another Balena API, for example openBalena. The model is the model of Balena Cloud. If the target answers 401 to a field in a read, as Pine does for a field it does not have, the provider leaves that field out of reads, sets it to null and reports it in a warning. Other errors fail the read.
 
 ## Resources & Data Sources
 
