@@ -4,10 +4,11 @@ v3 is a new provider surface on the Balena `/v7` API. v2 used `/v6`. There is no
 
 ## Steps
 
-1. Change the provider constraint to `~> 3`.
+1. Record the `id` of each v2 resource, because the `import` blocks need these numeric ids. Run `terraform state list` to get the addresses. Then run `terraform state show <address>` for each address, and copy the `id` from the output. Do this step first, because `terraform state show` needs the v2 provider to read the v2 state.
 2. Remove each v2 resource from state: `terraform state rm <address>`. This does not delete anything in Balena.
-3. Rewrite the resources for v3. Add an `import` block for each one.
-4. Run `terraform plan`. It must show no changes after the import. The one exception is the `null_fields` note below.
+3. Change the provider constraint to `~> 3`.
+4. Rewrite the resources for v3. Add an `import` block for each one, with the `id` from step 1.
+5. Run `terraform plan`. It must show no changes after the import. The one exception is the `null_fields` note below.
 
 The `import` blocks need Terraform 1.6 or later.
 
