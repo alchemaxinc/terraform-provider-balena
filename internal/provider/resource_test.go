@@ -255,7 +255,7 @@ func TestResourceReadFallbackEntityNotVisible(t *testing.T) {
 	if !errors.As(err, &perr) || perr.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("err = %v, want a 401", err)
 	}
-	if want := fmt.Sprintf("/application(%d)?", id); !strings.Contains(perr.Path, want) {
+	if want := fmt.Sprintf("/%s/application(%d)", f.model.Source.APIVersion, id); perr.Path != want {
 		t.Errorf("err is for %s, want the first read of %s", perr.Path, want)
 	}
 }
