@@ -1,180 +1,149 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
+	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/alchemaxinc/terraform-provider-balena/internal/model"
 )
 
-// resource returns an entity with an id and a writable field, so that BumpVersions treats it as a resource.
-func resource(name string, extra ...model.Field) model.Entity {
-	fields := []model.Field{
-		{APIName: "id", TerraformName: "id", DeclaredType: "Serial", Kind: model.KIND_INTEGER},
-		{APIName: "name", TerraformName: "name", DeclaredType: "Short Text", Kind: model.KIND_STRING, Writable: true},
-	}
-	return model.Entity{Name: name, TerraformName: name, Fields: append(fields, extra...)}
-}
+const overlay = `{"sensitive_names":["value"],"sensitive_tokens":["secret"]}`
 
-func field(name, kind string) model.Field {
-	return model.Field{APIName: name, TerraformName: name, DeclaredType: "Text", Kind: kind, Writable: true}
-}
-
-type paths struct {
-	old, next, versions, summary string
-}
-
-func (p paths) args() []string {
-	return []string{"-old", p.old, "-new", p.next, "-versions", p.versions, "-summary", p.summary}
-}
-
-// setUp writes the two models and the versions file to a new directory. The summary file does not exist yet.
-func setUp(t *testing.T, old, next []model.Entity, versions string) paths {
+func modelFile(t *testing.T, dir, name, sdk, api string, schemaVersion int, fields ...string) string {
 	t.Helper()
+	all := append([]string{"id"}, fields...)
+	var fs []string
+	for _, f := range all {
+		fs = append(fs, fmt.Sprintf(`        {"apiName": %q, "terraformName": %q, "kind": "string", "enum": [], "writable": true}`, f, f))
+	}
+	text := fmt.Sprintf(`{
+  "version": 1,
+  "schemaVersion": %d,
+  "source": { "package": "balena-sdk", "version": %q, "apiVersion": %q },
+  "entities": [
+    {
+      "name": "device",
+      "synonyms": [],
+      "terraformName": "device",
+      "fields": [
+%s
+      ]
+    }
+  ]
+}
+`, schemaVersion, sdk, api, strings.Join(fs, ",\n"))
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+type result struct {
+	title, major, body string
+	newModel           string
+}
+
+func compat(t *testing.T, oldPath, newPath string) (result, error) {
+	t.Helper()
+	dir := filepath.Dir(newPath)
+	overlayPath := filepath.Join(dir, "overlay.json")
+	if err := os.WriteFile(overlayPath, []byte(overlay), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(dir, "github-output")
+	err := cli([]string{"-old", oldPath, "-new", newPath, "-overlay", overlayPath, "-github-output", output,
+		"-run-url", "https://example.com/run"})
+	if err != nil {
+		return result{}, err
+	}
+	data, _ := os.ReadFile(output)
+	m := regexp.MustCompile(`(?s)^title=(.*)\nmajor=(.*)\nbody<<(BODY_\w+)\n(.*)\n(BODY_\w+)\n$`).FindStringSubmatch(string(data))
+	if m == nil || m[3] != m[5] {
+		t.Fatalf("GITHUB_OUTPUT has an unexpected form:\n%s", data)
+	}
+	model, _ := os.ReadFile(newPath)
+	return result{title: m[1], major: m[2], body: m[4], newModel: string(model)}, nil
+}
+
+func TestSDKVersionOnlyOpensNoPullRequest(t *testing.T) {
 	dir := t.TempDir()
-	p := paths{
-		old:      filepath.Join(dir, "v7-old.json"),
-		next:     filepath.Join(dir, "v7.json"),
-		versions: filepath.Join(dir, "schema-versions.json"),
-		summary:  filepath.Join(dir, "summary.md"),
-	}
-	writeModel(t, p.old, old)
-	writeModel(t, p.next, next)
-	writeFile(t, p.versions, versions)
-	return p
-}
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 3, "name")
+	next := modelFile(t, dir, "new.json", "1.0.1", "v7", 3, "name")
+	before, _ := os.ReadFile(next)
 
-func writeModel(t *testing.T, path string, entities []model.Entity) {
-	t.Helper()
-	data, err := json.Marshal(model.Model{Version: 1, Entities: entities})
+	got, err := compat(t, old, next)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := model.Parse(data, []byte("{}"), []byte("{}")); err != nil {
-		t.Fatalf("the test model does not parse: %v", err)
+	if got.title != "" || got.major != "false" || got.body != "" {
+		t.Errorf("got %+v, want no pull request", got)
 	}
-	writeFile(t, path, string(data))
-}
-
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
+	if got.newModel != string(before) {
+		t.Error("the new model changed")
 	}
 }
 
-func readFile(t *testing.T, path string) string {
-	t.Helper()
-	data, err := os.ReadFile(path)
+func TestEntityChangeIsMinorAndRaisesTheSchemaVersion(t *testing.T) {
+	dir := t.TempDir()
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 3, "name", "gone")
+	next := modelFile(t, dir, "new.json", "1.1.0", "v7", 3, "name", "client_secret", "note")
+
+	got, err := compat(t, old, next)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(data)
-}
-
-func TestCLIClassifies(t *testing.T) {
-	old := []model.Entity{resource("application", field("is_public", model.KIND_BOOLEAN))}
-	for name, c := range map[string]struct {
-		next           []model.Entity
-		versionsBefore string
-		stdout         string
-		versionsAfter  string
-		summary        string
-	}{
-		"identical models": {
-			next:           old,
-			versionsBefore: "{}",
-			stdout:         "none\n",
-			versionsAfter:  "{}\n",
-			summary:        "**Classification:** none\n\nNo schema changes.\n",
-		},
-		"field kind change": {
-			next:           []model.Entity{resource("application", field("is_public", model.KIND_STRING))},
-			versionsBefore: `{"device":3}`,
-			stdout:         "breaking\n",
-			versionsAfter:  "{\n  \"application\": 2,\n  \"device\": 3\n}\n",
-			summary: "**Classification:** breaking\n\n" +
-				"- breaking: `application.is_public` — kind changed from boolean to string\n",
-		},
-		"added field": {
-			next: []model.Entity{resource("application",
-				field("is_public", model.KIND_BOOLEAN), field("description", model.KIND_STRING))},
-			versionsBefore: "{}",
-			stdout:         "additive\n",
-			versionsAfter:  "{}\n",
-			summary:        "**Classification:** additive\n\n- additive: `application.description` — field added\n",
-		},
+	if got.title != TITLE || got.major != "false" {
+		t.Errorf("title %q, major %q", got.title, got.major)
+	}
+	if !strings.Contains(got.newModel, `  "schemaVersion": 4,`) {
+		t.Errorf("schema version not raised:\n%s", got.newModel)
+	}
+	for _, want := range []string{
+		"This updates the Balena API model to balena-sdk `1.1.0`.",
+		"- Added field `device.client_secret` (sensitive)\n- Added field `device.note` (not sensitive)\n- Removed field `device.gone`",
+		"[Workflow run](https://example.com/run)",
 	} {
-		t.Run(name, func(t *testing.T) {
-			p := setUp(t, old, c.next, c.versionsBefore)
-			var stdout bytes.Buffer
-
-			if err := cli(p.args(), &stdout); err != nil {
-				t.Fatal(err)
-			}
-
-			if stdout.String() != c.stdout {
-				t.Errorf("stdout = %q, want %q", stdout.String(), c.stdout)
-			}
-			if got := readFile(t, p.versions); got != c.versionsAfter {
-				t.Errorf("versions file = %q, want %q", got, c.versionsAfter)
-			}
-			if got := readFile(t, p.summary); got != c.summary {
-				t.Errorf("summary = %q, want %q", got, c.summary)
-			}
-		})
+		if !strings.Contains(got.body, want) {
+			t.Errorf("body lacks %q:\n%s", want, got.body)
+		}
 	}
 }
 
-func TestCLIRefusesLargeEntityDrop(t *testing.T) {
-	old := []model.Entity{resource("application"), resource("device"), resource("release"), resource("image"),
-		resource("service")}
-	const versions = `{"application":3}`
-	p := setUp(t, old, old[:3], versions)
-	var stdout bytes.Buffer
+func TestAPIVersionChangeIsMajor(t *testing.T) {
+	dir := t.TempDir()
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 1, "name")
+	next := modelFile(t, dir, "new.json", "2.0.0", "v8", 1, "name")
 
-	err := cli(p.args(), &stdout)
-
-	if err == nil || !strings.Contains(err.Error(), "entity count changed by more than 20%") {
-		t.Errorf("err = %v, want the entity count error", err)
+	got, err := compat(t, old, next)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if stdout.Len() != 0 {
-		t.Errorf("stdout = %q, want nothing", stdout.String())
+	if got.title != MAJOR_TITLE || got.major != "true" {
+		t.Errorf("title %q, major %q", got.title, got.major)
 	}
-	if got := readFile(t, p.versions); got != versions {
-		t.Errorf("versions file = %q, want it unchanged", got)
-	}
-	if _, err := os.Stat(p.summary); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the summary file exists, or cannot be read: %v", err)
+	if !strings.Contains(got.body, "changes from v7 to v8") || !strings.Contains(got.newModel, `"schemaVersion": 2,`) {
+		t.Errorf("body:\n%s\nmodel:\n%s", got.body, got.newModel)
 	}
 }
 
-func TestCLIRequiresEveryFlag(t *testing.T) {
-	models := []model.Entity{resource("application")}
-	p := setUp(t, models, models, "{}")
-	all := p.args()
+func TestInvalidNewModelFails(t *testing.T) {
+	dir := t.TempDir()
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 1, "name")
+	next := modelFile(t, dir, "new.json", "1.1.0", "v7", 1, "count")
+	if _, err := compat(t, old, next); err == nil || !strings.Contains(err.Error(), "not valid") {
+		t.Errorf("err = %v, want a validation error", err)
+	}
+}
 
+func TestEveryRequiredFlag(t *testing.T) {
+	all := []string{"-old", "a", "-new", "b", "-overlay", "c", "-github-output", "d"}
 	for i := 0; i < len(all); i += 2 {
-		t.Run(all[i], func(t *testing.T) {
-			var stdout bytes.Buffer
-
-			err := cli(slices.Concat(all[:i], all[i+2:]), &stdout)
-
-			if err == nil || !strings.Contains(err.Error(), "required") {
-				t.Errorf("err = %v, want a missing flag error", err)
-			}
-			if stdout.Len() != 0 {
-				t.Errorf("stdout = %q, want nothing", stdout.String())
-			}
-			if got := readFile(t, p.versions); got != "{}" {
-				t.Errorf("versions file = %q, want it unchanged", got)
-			}
-		})
+		args := append(append([]string{}, all[:i]...), all[i+2:]...)
+		if err := cli(args); err == nil || !strings.Contains(err.Error(), "required") {
+			t.Errorf("without %s: err = %v", all[i], err)
+		}
 	}
 }
