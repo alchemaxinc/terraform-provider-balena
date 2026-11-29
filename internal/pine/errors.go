@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 )
+
+var filterLiteral = regexp.MustCompile(`'((?:[^']|'')*)'`)
 
 // Error is a non-2xx response from Pine. Path has no query, because a $filter in the query can hold secret values.
 type Error struct {
@@ -34,6 +37,22 @@ func redactURL(err error) error {
 		uerr.URL = withoutQuery(uerr.URL)
 	}
 	return err
+}
+
+// bodyWithoutFilterValues returns the body of an error response, or a note instead when the body repeats a quoted
+// value of the request's $filter. Pine can echo the filter in an error, and a filter value can be a secret.
+func bodyWithoutFilterValues(path, body string) string {
+	_, rawQuery, _ := strings.Cut(path, "?")
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return "(the response body is hidden, because the request query cannot be read)"
+	}
+	for _, m := range filterLiteral.FindAllStringSubmatch(query.Get("$filter"), -1) {
+		if value := strings.ReplaceAll(m[1], "''", "'"); value != "" && (strings.Contains(body, value) || strings.Contains(body, m[1])) {
+			return "(the response body is hidden, because it repeats a filter value)"
+		}
+	}
+	return body
 }
 
 func hasStatus(err error, status int) bool {

@@ -104,7 +104,20 @@ type Query struct {
 }
 
 type listResponse struct {
-	D []map[string]any `json:"d"`
+	D *[]map[string]any `json:"d"`
+}
+
+// decodeRows reads the rows of a Pine response. A response without a d array is an error, so that a body such as {}
+// from something other than Pine never reads as a missing or empty set.
+func decodeRows(data []byte) ([]map[string]any, error) {
+	var resp listResponse
+	if err := json.Unmarshal(data, &resp); err != nil {
+		return nil, fmt.Errorf("decoding response: %w", err)
+	}
+	if resp.D == nil {
+		return nil, errors.New("decoding response: the response has no d array")
+	}
+	return *resp.D, nil
 }
 
 func (c *Client) resourcePath(resource string) string {
@@ -133,11 +146,11 @@ func (c *Client) Get(ctx context.Context, resource string, id int64, selectField
 	if err != nil {
 		return nil, err
 	}
-	var resp listResponse
-	if err := json.Unmarshal(data, &resp); err != nil {
-		return nil, fmt.Errorf("decoding response: %w", err)
+	rows, err := decodeRows(data)
+	if err != nil {
+		return nil, err
 	}
-	if len(resp.D) == 0 {
+	if len(rows) == 0 {
 		return nil, &Error{
 			Method:     http.MethodGet,
 			Path:       withoutQuery(path),
@@ -145,7 +158,7 @@ func (c *Client) Get(ctx context.Context, resource string, id int64, selectField
 			Body:       fmt.Sprintf("%s with id %d not found", resource, id),
 		}
 	}
-	return resp.D[0], nil
+	return rows[0], nil
 }
 
 // List returns the rows of resource that match q.
@@ -190,11 +203,7 @@ func (c *Client) listPage(ctx context.Context, path string) ([]map[string]any, e
 	if err != nil {
 		return nil, err
 	}
-	var resp listResponse
-	if err := json.Unmarshal(data, &resp); err != nil {
-		return nil, fmt.Errorf("decoding response: %w", err)
-	}
-	return resp.D, nil
+	return decodeRows(data)
 }
 
 // Create POSTs body to resource and returns the created object.
@@ -242,5 +251,5 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header h
 	if resp.IsSuccess() {
 		return resp.Body(), nil
 	}
-	return nil, &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode(), Body: string(resp.Body())}
+	return nil, &Error{Method: method, Path: withoutQuery(path), StatusCode: resp.StatusCode(), Body: bodyWithoutFilterValues(path, string(resp.Body()))}
 }

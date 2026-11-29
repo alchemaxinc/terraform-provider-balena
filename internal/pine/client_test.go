@@ -301,3 +301,38 @@ func TestTransportErrorsHideQuery(t *testing.T) {
 		})
 	}
 }
+
+func TestAPIErrorsHideEchoedFilterValues(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":"cannot parse $filter: ` + r.URL.Query().Get("$filter") + `"}`))
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(0))
+
+	_, err := c.List(context.Background(), "application", Query{Filter: Eq("app_name", "O'"+FILTER_SECRET)})
+	if err == nil || strings.Contains(err.Error(), FILTER_SECRET) || !strings.Contains(err.Error(), "repeats a filter value") {
+		t.Errorf("err = %v, want the body hidden", err)
+	}
+	_, err = c.List(context.Background(), "application", Query{Select: []string{"id"}})
+	if err == nil || !strings.Contains(err.Error(), "cannot parse $filter") {
+		t.Errorf("err = %v, want the body of a request without a filter", err)
+	}
+}
+
+func TestResponsesNeedTheDArray(t *testing.T) {
+	for _, body := range []string{`{}`, `null`, `{"d":null}`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(body))
+		}))
+		c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(0))
+		_, getErr := c.Get(context.Background(), "application", 7, nil)
+		_, listErr := c.List(context.Background(), "application", Query{OrderByID: true})
+		srv.Close()
+		for name, err := range map[string]error{"Get": getErr, "List": listErr} {
+			if err == nil || IsNotFound(err) || !strings.Contains(err.Error(), "no d array") {
+				t.Errorf("%s with body %s: err = %v, want a decoding error", name, body, err)
+			}
+		}
+	}
+}
