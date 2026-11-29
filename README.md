@@ -64,7 +64,7 @@ v3 has no compatibility with v2. See [MIGRATION.md](MIGRATION.md).
 - `internal/model/` loads and validates the embedded model: `data/v7.json`, the overlay, the schema versions and the conformance baseline. It also classifies model changes.
 - `internal/pine/` is the HTTP client for the Balena Pine (OData) API. It handles retries, filters and errors. `pinetest` is a fake Pine server for unit tests.
 - `internal/provider/` is the provider, with one generic resource and one generic data source. Their schemas come from the model.
-- `tools/model/` is the Node adapter that dumps the types of `balena-sdk` to `internal/model/data/v7.json`.
+- `tools/model/` is the TypeScript adapter that dumps the types of `balena-sdk` to `internal/model/data/v7.json`.
 - `tools/modelcompat/` is the CLI that classifies a model change as `none`, `additive` or `breaking`, and bumps the schema versions.
 - `docs/` holds the generated provider documentation. Do not edit it by hand. Regenerate it with `make docs`.
 - `examples/` holds the Terraform examples.

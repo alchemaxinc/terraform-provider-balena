@@ -39,7 +39,9 @@
 - There are no hand-written resources or data sources. The provider builds them at start-up from the embedded model
   `internal/model/data/v7.json`, which `make model` regenerates from `balena-sdk`.
 - `internal/provider/` holds one generic resource and one generic data source. `internal/pine/` is the Pine (OData)
-  HTTP client. `tools/model/` and `tools/modelcompat/` are the model tools.
+  HTTP client. `tools/model/` (TypeScript) and `tools/modelcompat/` (Go) are the model tools.
+- Write a tool that needs the JavaScript ecosystem in TypeScript, and type-check it. Never write plain JavaScript.
+  Write everything else in Go.
 - `examples/` holds only the provider, `balena_application`, `balena_application_environment_variable` and
   `balena_device` examples. Do not add an example for each resource.
 

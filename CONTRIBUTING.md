@@ -6,7 +6,7 @@ Thank you for your interest in contributing! This document covers the process fo
 
 - [Go](https://golang.org/doc/install)
 - [Terraform](https://developer.hashicorp.com/terraform/downloads)
-- [Node.js](https://nodejs.org/) (used to run `prettier` via `npx` during lint/format/docs)
+- [Node.js](https://nodejs.org/) (used to run `prettier` via `npx` during lint/format/docs, and to run `tools/model`, which is TypeScript and needs Node 22.18 or later; CI uses the current LTS)
 - [golangci-lint](https://golangci-lint.run/welcome/install-local/)
 - [prettier](https://prettier.io/docs/en/install.html) (for formatting documentation)
 
@@ -39,14 +39,14 @@ Do not edit `docs/` by hand. Run `make docs`. The provider has no hand-written r
 
 ### Regenerating the model
 
-`make model SDK_VERSION=<version> REPORT=<file>` regenerates `internal/model/data/v7.json` from that `balena-sdk` version. `REPORT` is relative to `tools/model`. It lists the members that the dump skipped. The target needs Node (LTS) and runs Prettier on `internal/model/data/`.
+`make model SDK_VERSION=<version> REPORT=<file>` regenerates `internal/model/data/v7.json` from that `balena-sdk` version. `REPORT` is relative to `tools/model`. It lists the members that the dump skipped. The tool is TypeScript. The target needs Node 22.18 or later (CI uses the current LTS) and runs Prettier on `internal/model/data/`.
 
 ### Tests
 
 - **Unit tests:** `make test-unit` runs `go test ./...`. It needs no network. It uses the fake Pine server in `internal/pine/pinetest`.
 - **Integration tests:** `make test-integration` sets `TF_ACC=1`, uses the `integration` build tag and has a timeout of 120 minutes. It needs `BALENA_API_TOKEN` (a user key). Set `BALENA_TEST_ORG_ID` to reuse one organization instead of creating `tf_acc_*` organizations. The CI key cannot delete organizations.
 - **Conformance test:** this checks the model against the live API. Run it alone with `go test -tags=integration -run TestConformance ./internal/provider/` and `BALENA_API_TOKEN`. Set `BALENA_WRITE_VISIBILITY=1` to rewrite `internal/model/data/visibility.json`.
-- **Model tool tests:** `cd tools/model && npm ci --ignore-scripts && npm test`.
+- **Model tool tests:** `cd tools/model && npm ci --ignore-scripts && npm run typecheck && npm test`.
 
 ## Stacked Pull Requests
 
