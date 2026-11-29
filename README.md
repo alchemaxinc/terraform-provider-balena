@@ -53,7 +53,7 @@ The provider talks to the `/v7` API root. Only Balena Cloud is tested. You can s
 
 ## Resources & Data Sources
 
-The provider builds 42 resources and 74 data sources at start-up from an embedded model of the Balena v7 API. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`.
+The provider builds its resources and data sources at start-up from an embedded model of the Balena v7 API. It has a data source for each entity, and a resource for each entity that has an id and a writable field. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`.
 
 ## Upgrading from v2
 
