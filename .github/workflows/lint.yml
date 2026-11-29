@@ -172,15 +172,20 @@ jobs:
       - *cache-tfplugindocs
       - *setup-terraform
 
-      - name: Generate and format docs
-        run: |
-          $(go env GOPATH)/bin/tfplugindocs generate --provider-name=balena
-          npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
+      - name: Generate examples
+        run: go run ./tools/examples
 
-      - name: Fail if docs are out of date
+      - name: Generate docs
+        run: $(go env GOPATH)/bin/tfplugindocs generate --provider-name=balena
+
+      - name: Format docs
+        run: npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
+
+      - name: Fail if docs or examples are out of date
         run: |
-          if ! git diff --exit-code -- docs/; then
-            echo "::error::Provider docs are stale. Run 'make docs && npx prettier --write docs/' and commit the result."
+          if [ -n "$(git status --porcelain -- docs/ examples/)" ]; then
+            git status --short -- docs/ examples/
+            echo "::error::Provider docs or examples are stale. Run 'make docs' and commit the result."
             exit 1
           fi
 

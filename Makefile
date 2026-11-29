@@ -57,8 +57,10 @@ generate: ## Run go generate
 	go generate ./...
 
 .PHONY: docs
-docs: ## Generate provider documentation
+docs: ## Generate the examples and the provider documentation
+	go run ./tools/examples
 	tfplugindocs generate --provider-name=balena
+	npx prettier@3.3.3 --write docs/
 
 .PHONY: validate-examples
 validate-examples: install ## Validate all example Terraform configs

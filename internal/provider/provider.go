@@ -54,7 +54,7 @@ func (p *BalenaProvider) Metadata(_ context.Context, _ provider.MetadataRequest,
 
 func (p *BalenaProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "The Balena provider builds every resource and data source from the Balena Cloud v7 model. Each entity of the model has a data source, and each writable entity also has a resource.",
+		Description: "The Balena provider builds every resource and data source from the embedded Balena Cloud API model. Each entity of the model has a data source, and each writable entity also has a resource.",
 		Attributes: map[string]schema.Attribute{
 			"api_token": schema.StringAttribute{
 				Description: "Balena Cloud API token. May also be set via the BALENA_API_TOKEN environment variable.",
