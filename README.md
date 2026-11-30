@@ -25,7 +25,7 @@ terraform {
   required_providers {
     balena = {
       source  = "alchemaxinc/balena"
-      version = "~> 2"
+      version = "~> 3"
     }
   }
 }
