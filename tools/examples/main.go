@@ -24,7 +24,7 @@ func main() {
 		err = run("examples", m)
 	}
 	if err != nil {
-		slog.Error("writing examples failed", "error", err)
+		slog.With("error", err).Error("writing examples failed")
 		os.Exit(1)
 	}
 }
