@@ -455,11 +455,13 @@ func (s *Server) patch(w http.ResponseWriter, tb *table, id int64, hasID bool, b
 		status(w, http.StatusNotFound)
 		return
 	}
-	for k, v := range body {
+	for k := range body {
 		if !tb.fields[k] || k == "id" {
 			status(w, http.StatusBadRequest)
 			return
 		}
+	}
+	for k, v := range body {
 		row[k] = tb.normalize(k, v)
 	}
 	if tb.onPatch != nil {

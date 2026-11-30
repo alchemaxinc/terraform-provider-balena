@@ -201,3 +201,16 @@ func TestFakeServerHooksFailuresAndModel(t *testing.T) {
 		noError(t, json.Unmarshal([]byte(body), &out))
 	}
 }
+
+func TestFakeServerRejectedPatchChangesNothing(t *testing.T) {
+	s := newServer(t)
+	base := s.URL + "/v7/device"
+	do(t, http.MethodPost, base, `{"device_name":"a"}`)
+
+	for range 20 {
+		status, _ := do(t, http.MethodPatch, base+"(1)", `{"device_name":"b","is_online":true,"no_such_field":1}`)
+		equal(t, http.StatusBadRequest, status)
+	}
+	_, body := do(t, http.MethodGet, base+"(1)?$select=device_name,is_online", "")
+	jsonEq(t, `{"d":[{"device_name":"a","is_online":null}]}`, body)
+}
