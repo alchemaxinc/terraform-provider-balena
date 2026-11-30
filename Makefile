@@ -56,7 +56,6 @@ vet: ## Run go vet
 generate: ## Run go generate
 	go generate ./...
 
-.PHONY: docs
 TFPLUGINDOCS_VERSION := 0.24.0
 
 .PHONY: docs
