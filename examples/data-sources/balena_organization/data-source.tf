@@ -1,7 +1,4 @@
-data "balena_organization" "my_org" {
-  handle = "my-org-handle"
-}
-
-output "organization_id" {
-  value = data.balena_organization.my_org.id
+# This example is generated from the Balena model.
+data "balena_organization" "example" {
+  id = 1
 }

@@ -1,5 +1,10 @@
-resource "balena_device_tag" "role" {
-  device_id = 123456
-  tag_key   = "role"
-  value     = "gateway"
+# This example is generated from the Balena model.
+data "balena_device" "device" {
+  id = 1
+}
+
+resource "balena_device_tag" "example" {
+  device  = data.balena_device.device.id
+  tag_key = "example"
+  value   = "example"
 }

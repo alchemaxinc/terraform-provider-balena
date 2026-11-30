@@ -3,19 +3,21 @@
 page_title: "balena_organization Resource - balena"
 subcategory: ""
 description: |-
-  Manages a Balena organization.
+  Manages a Balena organization. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_organization (Resource)
 
-Manages a Balena organization.
+Manages a Balena `organization`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_organization" "my_org" {
-  name   = "My Organization"
-  handle = "my_organization"
+# This example is generated from the Balena model.
+resource "balena_organization" "example" {
+  name                    = "example"
+  handle                  = "example"
+  is_enforcing_saml_login = true
 }
 ```
 
@@ -23,14 +25,50 @@ resource "balena_organization" "my_org" {
 
 ## Schema
 
-### Required
-
-- `name` (String) Display name of the organization.
-
 ### Optional
 
-- `handle` (String) URL-safe handle of the organization. Only alphanumeric characters and underscores are allowed. Auto-generated from name if not set.
+- `billing_contact_email` (String) Short Text. Nullable.
+- `company_name` (String) Text. Nullable.
+- `handle` (String) Short Text.
+- `industry` (String) Short Text. Nullable.
+- `is_enforcing_saml_login` (Boolean) Boolean.
+- `name` (String) Short Text.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `website` (String) Text. Nullable.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier of the organization.
+- `billing_account_code` (String) Short Text. Nullable. Read-only.
+- `created_at` (String) Date Time. Read-only.
+- `has_past_due_invoice_since__date` (String) Date Time. Nullable. Read-only.
+- `id` (Number) Integer. Read-only.
+- `is_frozen` (Boolean) Boolean. Read-only.
+- `is_using__billing_version` (String) Text. Nullable. Read-only.
+- `logo_image` (Object, Sensitive) WebResource. Nullable. (see [below for nested schema](#nestedatt--logo_image))
+
+<a id="nestedatt--logo_image"></a>
+
+### Nested Schema for `logo_image`
+
+Read-Only:
+
+- `checksum` (String)
+- `content_disposition` (String)
+- `content_type` (String)
+- `filename` (String)
+- `href` (String)
+- `size` (Number)
+
+## Import
+
+Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This example is generated from the Balena model.
+import {
+  to = balena_organization.example
+  id = "1"
+}
+```

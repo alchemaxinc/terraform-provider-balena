@@ -1,5 +1,10 @@
-resource "balena_service_label" "restart_policy" {
-  service_id = 123456
-  label_name = "io.balena.features.supervisor-api"
-  value      = "true"
+# This example is generated from the Balena model.
+data "balena_service" "service" {
+  id = 1
+}
+
+resource "balena_service_label" "example" {
+  service    = data.balena_service.service.id
+  label_name = "example"
+  value      = "example"
 }

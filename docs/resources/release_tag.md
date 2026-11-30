@@ -3,20 +3,25 @@
 page_title: "balena_release_tag Resource - balena"
 subcategory: ""
 description: |-
-  Manages a tag on a Balena release.
+  Manages a Balena release__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_release_tag (Resource)
 
-Manages a tag on a Balena release.
+Manages a Balena `release__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_release_tag" "version" {
-  release_id = 123456
-  tag_key    = "version"
-  value      = "1.0.0"
+# This example is generated from the Balena model.
+data "balena_release" "release" {
+  id = 1
+}
+
+resource "balena_release_tag" "example" {
+  release = data.balena_release.release.id
+  tag_key = "example"
+  value   = "example"
 }
 ```
 
@@ -24,12 +29,27 @@ resource "balena_release_tag" "version" {
 
 ## Schema
 
-### Required
+### Optional
 
-- `release_id` (Number) Numeric ID of the parent release.
-- `tag_key` (String) Tag key.
-- `value` (String) Tag value.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `release` (Number) reference. References `release`.
+- `tag_key` (String) Short Text.
+- `value` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier assigned by the Balena API.
+- `id` (Number) Integer. Read-only.
+
+## Import
+
+Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This example is generated from the Balena model.
+import {
+  to = balena_release_tag.example
+  id = "1"
+}
+```

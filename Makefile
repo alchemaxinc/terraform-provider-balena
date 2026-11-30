@@ -56,16 +56,37 @@ vet: ## Run go vet
 generate: ## Run go generate
 	go generate ./...
 
+TFPLUGINDOCS_VERSION := 0.24.0
+
 .PHONY: docs
-docs: ## Generate provider documentation
-	tfplugindocs generate --provider-name=balena
+docs: ## Generate the examples and the provider documentation
+	go run ./tools/examples
+	go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v$(TFPLUGINDOCS_VERSION) generate --provider-name=balena
+	npx prettier@3.3.3 --write docs/
 
 .PHONY: validate-examples
-validate-examples: install ## Validate all example Terraform configs
-	@for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
-		echo "Validating $$dir..."; \
-		(cd "$$dir" && terraform validate) || exit 1; \
-	done
+# validate-examples builds the provider into a temporary directory and points Terraform at it with a temporary CLI
+# config, so it never writes ~/.terraformrc. Each example gets the provider block of examples/provider for the run.
+# The traps remove that copy even after an interrupt, because make docs treats a directory with a file it did not
+# write as hand-written.
+validate-examples: ## Validate every example against a local build of the provider
+	@tmp=$$(mktemp -d); injected=""; \
+	trap '[ -z "$$injected" ] || rm -f "$$injected"; rm -rf "$$tmp"' EXIT; trap 'exit 130' HUP INT TERM; \
+	go build -o "$$tmp/terraform-provider-balena" . || exit 1; \
+	printf 'provider_installation {\n  dev_overrides {\n    "alchemaxinc/balena" = "%s"\n  }\n  direct {}\n}\n' "$$tmp" > "$$tmp/terraformrc"; \
+	failed=0; \
+	for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
+		[ "$$dir" = examples/provider ] && continue; \
+		if [ -e "$$dir/_provider.tf" ] || [ -L "$$dir/_provider.tf" ]; then \
+			echo "$$dir/_provider.tf exists, so it is not replaced. Remove it if an earlier run left it."; failed=1; continue; \
+		fi; \
+		injected="$$dir/_provider.tf"; cp examples/provider/provider.tf "$$injected" || { rm -f "$$injected"; injected=""; failed=1; continue; }; \
+		if ! out=$$(cd "$$dir" && TF_CLI_CONFIG_FILE="$$tmp/terraformrc" terraform validate -no-color 2>&1); then \
+			echo "Validation failed for $$dir"; echo "$$out"; failed=1; \
+		fi; \
+		rm "$$injected"; injected=""; \
+	done; \
+	exit $$failed
 
 MODEL_TOOL := tools/model
 MODEL_FILE := internal/model/data/model.json

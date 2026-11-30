@@ -3,27 +3,19 @@
 page_title: "balena_release Data Source - balena"
 subcategory: ""
 description: |-
-  Look up a Balena release by ID or by application ID and commit.
+  Reads a Balena release. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_release (Data Source)
+# `balena_release` (Data Source)
 
-Look up a Balena release by ID or by application ID and commit.
+Reads a Balena `release`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-data "balena_application" "my_app" {
-  app_name = "my-iot-fleet"
-}
-
-data "balena_release" "current" {
-  application_id = data.balena_application.my_app.id
-  commit         = "abc1234def5678"
-}
-
-output "release_status" {
-  value = data.balena_release.current.status
+# This example is generated from the Balena model.
+data "balena_release" "example" {
+  id = 1
 }
 ```
 
@@ -33,13 +25,41 @@ output "release_status" {
 
 ### Optional
 
-- `application_id` (Number) ID of the application the release belongs to. Required when looking up by commit.
-- `commit` (String) Commit hash of the release. Required when looking up by application_id.
-- `id` (Number) Numeric identifier of the release. Provide either id or (application_id + commit).
+- `filter` (Map of String) Field values that the object must match.
+- `id` (Number) Integer. Read-only.
+- `odata_filter` (String) A raw OData $filter expression.
+- `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
 
-- `created_at` (String) Creation timestamp.
-- `release_version` (String) Release version.
-- `semver` (String) Semantic version.
-- `status` (String) Release status.
+- `belongs_to__application` (Number) reference. References `application`.
+- `build_log` (String) Text. Nullable.
+- `commit` (String) Short Text.
+- `composition` (String) JSON.
+- `contract` (String) JSON. Nullable.
+- `created_at` (String) Date Time. Read-only.
+- `end_timestamp` (String) Date Time. Nullable.
+- `invalidation_reason` (String) Text. Nullable.
+- `is_created_by__user` (Number) reference. Nullable. References `user`.
+- `is_final` (Boolean) Boolean.
+- `is_finalized_at__date` (String) Date Time. Nullable. Read-only.
+- `is_invalidated` (Boolean) Boolean.
+- `is_passing_tests` (Boolean) Boolean.
+- `known_issue_list` (String) Text. Nullable.
+- `note` (String) Text. Nullable.
+- `phase` (String) enum. Nullable. One of: next, current, sunset, end-of-life.
+- `raw_version` (String) Short Text. Read-only.
+- `release_version` (String) Short Text. Nullable.
+- `revision` (Number) Integer. Nullable. Read-only.
+- `semver` (String) Short Text.
+- `semver_build` (String) Short Text.
+- `semver_major` (Number) Integer.
+- `semver_minor` (Number) Integer.
+- `semver_patch` (Number) Integer.
+- `semver_prerelease` (String) Short Text.
+- `source` (String) Short Text.
+- `start_timestamp` (String) Date Time.
+- `status` (String) Short Text.
+- `update_timestamp` (String) Date Time.
+- `variant` (String) Short Text.
+- `version` (String) JSON. Read-only.

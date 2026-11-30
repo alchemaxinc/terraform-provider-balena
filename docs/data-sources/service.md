@@ -3,27 +3,19 @@
 page_title: "balena_service Data Source - balena"
 subcategory: ""
 description: |-
-  Look up a Balena service by application ID and service name.
+  Reads a Balena application__has__service_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
-# balena_service (Data Source)
+# `balena_service` (Data Source)
 
-Look up a Balena service by application ID and service name.
+Reads a Balena `application__has__service_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-data "balena_application" "my_app" {
-  app_name = "my-iot-fleet"
-}
-
-data "balena_service" "api" {
-  application_id = data.balena_application.my_app.id
-  service_name   = "api"
-}
-
-output "service_id" {
-  value = data.balena_service.api.id
+# This example is generated from the Balena model.
+data "balena_service" "example" {
+  id = 1
 }
 ```
 
@@ -31,11 +23,15 @@ output "service_id" {
 
 ## Schema
 
-### Required
+### Optional
 
-- `application_id` (Number) ID of the application the service belongs to.
-- `service_name` (String) Name of the service.
+- `filter` (Map of String) Field values that the object must match.
+- `id` (Number) Integer. Read-only.
+- `odata_filter` (String) A raw OData $filter expression.
+- `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier of the service.
+- `application` (Number) reference. References `application`.
+- `created_at` (String) Date Time. Read-only.
+- `service_name` (String) Short Text.

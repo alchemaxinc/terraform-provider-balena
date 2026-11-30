@@ -3,20 +3,25 @@
 page_title: "balena_device_tag Resource - balena"
 subcategory: ""
 description: |-
-  Manages a tag on a Balena device.
+  Manages a Balena device__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_device_tag (Resource)
 
-Manages a tag on a Balena device.
+Manages a Balena `device__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_device_tag" "role" {
-  device_id = 123456
-  tag_key   = "role"
-  value     = "gateway"
+# This example is generated from the Balena model.
+data "balena_device" "device" {
+  id = 1
+}
+
+resource "balena_device_tag" "example" {
+  device  = data.balena_device.device.id
+  tag_key = "example"
+  value   = "example"
 }
 ```
 
@@ -24,12 +29,27 @@ resource "balena_device_tag" "role" {
 
 ## Schema
 
-### Required
+### Optional
 
-- `device_id` (Number) Numeric ID of the parent device.
-- `tag_key` (String) Tag key.
-- `value` (String) Tag value.
+- `device` (Number) reference. References `device`.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `tag_key` (String) Short Text.
+- `value` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier assigned by the Balena API.
+- `id` (Number) Integer. Read-only.
+
+## Import
+
+Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This example is generated from the Balena model.
+import {
+  to = balena_device_tag.example
+  id = "1"
+}
+```

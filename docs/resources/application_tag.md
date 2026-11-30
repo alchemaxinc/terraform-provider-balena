@@ -3,20 +3,25 @@
 page_title: "balena_application_tag Resource - balena"
 subcategory: ""
 description: |-
-  Manages a tag on a Balena application/fleet.
+  Manages a Balena application__has__tag_key. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_application_tag (Resource)
 
-Manages a tag on a Balena application/fleet.
+Manages a Balena `application__has__tag_key`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_application_tag" "environment" {
-  application_id = 123456
-  tag_key        = "environment"
-  value          = "production"
+# This example is generated from the Balena model.
+data "balena_application" "application" {
+  id = 1
+}
+
+resource "balena_application_tag" "example" {
+  application = data.balena_application.application.id
+  tag_key     = "example"
+  value       = "example"
 }
 ```
 
@@ -24,12 +29,27 @@ resource "balena_application_tag" "environment" {
 
 ## Schema
 
-### Required
+### Optional
 
-- `application_id` (Number) Numeric ID of the parent application/fleet.
-- `tag_key` (String) Tag key.
-- `value` (String) Tag value.
+- `application` (Number) reference. References `application`.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `tag_key` (String) Short Text.
+- `value` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier assigned by the Balena API.
+- `id` (Number) Integer. Read-only.
+
+## Import
+
+Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This example is generated from the Balena model.
+import {
+  to = balena_application_tag.example
+  id = "1"
+}
+```

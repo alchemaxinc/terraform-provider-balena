@@ -3,20 +3,25 @@
 page_title: "balena_service_label Resource - balena"
 subcategory: ""
 description: |-
-  Manages a label on a Balena application service.
+  Manages a Balena application__has__service_name__has__label_name. See the Balena API reference: https://docs.balena.io/reference/api/resources
 ---
 
 # balena_service_label (Resource)
 
-Manages a label on a Balena application service.
+Manages a Balena `application__has__service_name__has__label_name`. See the Balena API reference: https://docs.balena.io/reference/api/resources
 
 ## Example Usage
 
 ```terraform
-resource "balena_service_label" "restart_policy" {
-  service_id = 123456
-  label_name = "io.balena.features.supervisor-api"
-  value      = "true"
+# This example is generated from the Balena model.
+data "balena_service" "service" {
+  id = 1
+}
+
+resource "balena_service_label" "example" {
+  service    = data.balena_service.service.id
+  label_name = "example"
+  value      = "example"
 }
 ```
 
@@ -24,12 +29,29 @@ resource "balena_service_label" "restart_policy" {
 
 ## Schema
 
-### Required
+### Optional
 
-- `label_name` (String) Label name (e.g. io.balena.features.dbus).
-- `service_id` (Number) Numeric ID of the parent service.
-- `value` (String) Label value.
+- `label_name` (String) Short Text.
+- `null_fields` (Set of String) Names of fields to set to null in the API.
+- `service` (Number) reference. References `application__has__service_name`.
+- `value` (String) Text.
 
 ### Read-Only
 
-- `id` (Number) Numeric identifier assigned by the Balena API.
+- `application__has__service_name` (Number) reference. Read-only. References `application__has__service_name`.
+- `created_at` (String) Date Time. Read-only.
+- `id` (Number) Integer. Read-only.
+
+## Import
+
+Import is supported using the following syntax:
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+```terraform
+# This example is generated from the Balena model.
+import {
+  to = balena_service_label.example
+  id = "1"
+}
+```

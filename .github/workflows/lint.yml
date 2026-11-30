@@ -110,40 +110,8 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: Build provider
-        run: go install .
-
-      - name: Configure dev overrides
-        run: |
-          cat > ~/.terraformrc <<EOF
-          provider_installation {
-            dev_overrides {
-              "alchemaxinc/balena" = "$(go env GOPATH)/bin"
-            }
-            direct {}
-          }
-          EOF
-
-      - name: Validate example configs
-        env:
-          TF_CLI_ARGS: "-no-color"
-        run: |
-          failed=0
-          for dir in $(find examples -name '*.tf' -exec dirname {} \; | sort -u); do
-            # Skip provider dir — it already has its own required_providers block
-            if [ "$dir" = "examples/provider" ]; then
-              continue
-            fi
-            # Inject provider config so Terraform resolves alchemaxinc/balena
-            cp examples/provider/provider.tf "$dir/_provider.tf"
-            output=$(cd "$dir" && terraform validate 2>&1) || {
-              echo "::error::Validation failed for $dir"
-              echo "$output"
-              failed=1
-            }
-            rm "$dir/_provider.tf"
-          done
-          exit $failed
+      - name: Validate the examples
+        run: make validate-examples
 
   install-tfplugindocs:
     runs-on: ubuntu-latest
@@ -172,15 +140,20 @@ jobs:
       - *cache-tfplugindocs
       - *setup-terraform
 
-      - name: Generate and format docs
-        run: |
-          $(go env GOPATH)/bin/tfplugindocs generate --provider-name=balena
-          npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
+      - name: Generate examples
+        run: go run ./tools/examples
 
-      - name: Fail if docs are out of date
+      - name: Generate docs
+        run: $(go env GOPATH)/bin/tfplugindocs generate --provider-name=balena
+
+      - name: Format docs
+        run: npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
+
+      - name: Fail if docs or examples are out of date
         run: |
-          if ! git diff --exit-code -- docs/; then
-            echo "::error::Provider docs are stale. Run 'make docs && npx prettier --write docs/' and commit the result."
+          if [ -n "$(git status --porcelain -- docs/ examples/)" ]; then
+            git status --short -- docs/ examples/
+            echo "::error::Provider docs or examples are stale. Run 'make docs' and commit the result."
             exit 1
           fi
 
