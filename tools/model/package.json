@@ -1,0 +1,15 @@
+{
+  "name": "balena-model-dump",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test dump.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4"
+  }
+}
