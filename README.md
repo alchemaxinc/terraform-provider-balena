@@ -55,6 +55,10 @@ The provider talks to the API version of its embedded model, which `source.apiVe
 
 The provider builds its resources and data sources at start-up from an embedded model of the Balena API. It has a data source for each entity, and a resource for each entity that has an id and a writable field. See the [`docs/`](docs/) directory for the generated schema documentation. The [`examples/`](examples/) directory has an example for every resource and data source. `make docs` generates them from the model, except the examples for the provider, `balena_application`, `balena_application_environment_variable` and `balena_device`, which are written by hand.
 
+### Names
+
+The names are Balena's, not the provider's. Balena's API is built by [Pine](https://github.com/balena-io/pinejs) from a data model written in SBVR, a form of plain English, and Pine names each relationship after its sentence, with `__` between the verb and the terms: "application is for device type" becomes the field `is_for__device_type`. Each attribute has the name of its field in the [Balena API](https://docs.balena.io/reference/api/resources), in lower case, so `includes__SLA` becomes `includes__sla`. A field named after a word that Terraform reserves, such as `provider` or `count`, or that the provider uses for its own arguments (`filter`, `odata_filter`, `select` and `null_fields`), gets `_field` added, such as `provider_field`. Each resource and data source is named after the entity's name without `__` where Balena has one, so `application__has__env_var_name` becomes `balena_application_environment_variable`. The provider renames nothing by hand, so a field that Balena adds needs no change here.
+
 ## Upgrading from v2
 
 v3 has no compatibility with v2. See [MIGRATION.md](MIGRATION.md).
