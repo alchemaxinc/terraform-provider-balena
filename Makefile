@@ -65,19 +65,22 @@ docs: ## Generate the examples and the provider documentation
 .PHONY: validate-examples
 # validate-examples builds the provider into a temporary directory and points Terraform at it with a temporary CLI
 # config, so it never writes ~/.terraformrc. Each example gets the provider block of examples/provider for the run.
+# The traps remove that copy even after an interrupt, because make docs treats a directory with a file it did not
+# write as hand-written.
 validate-examples: ## Validate every example against a local build of the provider
-	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	@tmp=$$(mktemp -d); injected=""; \
+	trap '[ -z "$$injected" ] || rm -f "$$injected"; rm -rf "$$tmp"' EXIT; trap 'exit 130' INT TERM; \
 	go build -o "$$tmp/terraform-provider-balena" . || exit 1; \
 	printf 'provider_installation {\n  dev_overrides {\n    "alchemaxinc/balena" = "%s"\n  }\n  direct {}\n}\n' "$$tmp" > "$$tmp/terraformrc"; \
 	failed=0; \
 	for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
 		[ "$$dir" = examples/provider ] && continue; \
 		if [ -e "$$dir/_provider.tf" ]; then echo "$$dir/_provider.tf exists, so it is not replaced"; failed=1; continue; fi; \
-		cp examples/provider/provider.tf "$$dir/_provider.tf"; \
+		injected="$$dir/_provider.tf"; cp examples/provider/provider.tf "$$injected"; \
 		if ! out=$$(cd "$$dir" && TF_CLI_CONFIG_FILE="$$tmp/terraformrc" terraform validate -no-color 2>&1); then \
 			echo "Validation failed for $$dir"; echo "$$out"; failed=1; \
 		fi; \
-		rm "$$dir/_provider.tf"; \
+		rm "$$injected"; injected=""; \
 	done; \
 	exit $$failed
 
