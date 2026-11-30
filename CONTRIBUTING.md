@@ -45,7 +45,7 @@ Do not edit `docs/` or a generated example by hand. Run `make docs`. It runs the
 
 - **Unit tests:** `make test-unit` runs `go test ./...`. It needs no network. It uses the fake Pine server in `internal/pine/pinetest`.
 - **Integration tests:** `make test-integration` sets `TF_ACC=1`, uses the `integration` build tag and has a timeout of 120 minutes. It needs `BALENA_API_TOKEN` (a user key). Set `BALENA_TEST_ORG_ID` to reuse one organization instead of creating `tf_acc_*` organizations. The CI key cannot delete organizations.
-- **Conformance test:** this checks the model against the live API. Run it alone with `go test -tags=integration -run TestConformance ./internal/provider/` and `BALENA_API_TOKEN`. Set `BALENA_WRITE_VISIBILITY=1` to also rewrite `internal/model/data/visibility.json` when the check passes.
+- **Conformance test:** this checks the model against the live API. Run it alone with `go test -count=1 -tags=integration -run TestConformance ./internal/provider/` and `BALENA_API_TOKEN`. Set `BALENA_WRITE_VISIBILITY=1` to also rewrite `internal/model/data/visibility.json` when the check passes.
 - **Model tool tests:** run `npm --prefix tools/model ci --ignore-scripts`, then `npm --prefix tools/model run typecheck` and `npm --prefix tools/model test`.
 
 ## Stacked Pull Requests
