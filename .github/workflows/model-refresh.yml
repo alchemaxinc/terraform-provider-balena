@@ -77,9 +77,7 @@ jobs:
         if: steps.classify.outputs.title != ''
         env:
           npm_config_ignore_scripts: "true"
-        run: |
-          go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.24.0
-          PATH="$(go env GOPATH)/bin:$PATH" make docs
+        run: make docs
 
       - name: Upload the proposal
         if: steps.classify.outputs.title != ''
