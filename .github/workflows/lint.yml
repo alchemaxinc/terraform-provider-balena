@@ -16,7 +16,6 @@ permissions:
 env:
   PRETTIER_VERSION: "3.3.3"
   COMMITLINT_CLI_VERSION: "20.2.0"
-  TFPLUGINDOCS_VERSION: "0.24.0"
   ACTIONLINT_VERSION: "1.7.12"
 
 jobs:
@@ -122,42 +121,15 @@ jobs:
       - name: Validate the examples
         run: make validate-examples
 
-  install-tfplugindocs:
-    runs-on: ubuntu-latest
-    steps:
-      - *checkout-code
-      - *setup-go
-
-      - &cache-tfplugindocs
-        name: Cache tfplugindocs
-        id: cache-tfplugindocs
-        uses: actions/cache@v6
-        with:
-          path: ~/go/bin/tfplugindocs
-          key: v1-tfplugindocs-${{ env.TFPLUGINDOCS_VERSION }}
-
-      - name: Install tfplugindocs
-        if: steps.cache-tfplugindocs.outputs.cache-hit != 'true'
-        run: go install github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v${{ env.TFPLUGINDOCS_VERSION }}
-
   check-docs:
     runs-on: ubuntu-latest
-    needs: install-tfplugindocs
     steps:
       - *checkout-code
       - *setup-go
-      - *cache-tfplugindocs
       - *setup-terraform
 
-      - name: Generate examples
-        run: go run ./tools/examples
-
-      - name: Generate docs
-        run: |
-          "$(go env GOPATH)/bin/tfplugindocs" generate --provider-name=balena
-
-      - name: Format docs
-        run: npx prettier@${{ env.PRETTIER_VERSION }} --write docs/
+      - name: Generate the examples and docs
+        run: make docs
 
       - name: Fail if docs or examples are out of date
         run: |
