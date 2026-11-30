@@ -69,14 +69,16 @@ docs: ## Generate the examples and the provider documentation
 # write as hand-written.
 validate-examples: ## Validate every example against a local build of the provider
 	@tmp=$$(mktemp -d); injected=""; \
-	trap '[ -z "$$injected" ] || rm -f "$$injected"; rm -rf "$$tmp"' EXIT; trap 'exit 130' INT TERM; \
+	trap '[ -z "$$injected" ] || rm -f "$$injected"; rm -rf "$$tmp"' EXIT; trap 'exit 130' HUP INT TERM; \
 	go build -o "$$tmp/terraform-provider-balena" . || exit 1; \
 	printf 'provider_installation {\n  dev_overrides {\n    "alchemaxinc/balena" = "%s"\n  }\n  direct {}\n}\n' "$$tmp" > "$$tmp/terraformrc"; \
 	failed=0; \
 	for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
 		[ "$$dir" = examples/provider ] && continue; \
-		if [ -e "$$dir/_provider.tf" ]; then echo "$$dir/_provider.tf exists, so it is not replaced"; failed=1; continue; fi; \
-		injected="$$dir/_provider.tf"; cp examples/provider/provider.tf "$$injected"; \
+		if [ -e "$$dir/_provider.tf" ] || [ -L "$$dir/_provider.tf" ]; then \
+			echo "$$dir/_provider.tf exists, so it is not replaced. Remove it if an earlier run left it."; failed=1; continue; \
+		fi; \
+		injected="$$dir/_provider.tf"; cp examples/provider/provider.tf "$$injected" || { rm -f "$$injected"; injected=""; failed=1; continue; }; \
 		if ! out=$$(cd "$$dir" && TF_CLI_CONFIG_FILE="$$tmp/terraformrc" terraform validate -no-color 2>&1); then \
 			echo "Validation failed for $$dir"; echo "$$out"; failed=1; \
 		fi; \
