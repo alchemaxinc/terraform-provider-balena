@@ -77,4 +77,4 @@ CI runs `sync-terraform-version-in-docs` in `check` mode on every pull request, 
 - `feat!:` / `BREAKING CHANGE:` — breaking change (major bump)
 - `chore:`, `docs:`, `ci:`, `refactor:`, `test:` — no release
 
-The repository squash-merges pull requests, so the pull request title must follow this convention. A commitlint check enforces it. semantic-release releases only on `feat`, `fix`, `perf` and `!`.
+The repository squash-merges pull requests, so the pull request title must follow this convention. The commitlint check covers the commit messages, not the title, so check the title before you merge. semantic-release releases only on `feat`, `fix`, `perf` and `!`.
