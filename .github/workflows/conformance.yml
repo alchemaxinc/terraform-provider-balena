@@ -1,0 +1,144 @@
+name: Conformance
+
+on:
+  schedule:
+    - cron: "41 5 * * 1" # Run every Monday at 05:41 UTC
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Check the model and write the baseline, but open no pull request"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+# Only an explicit `shell: bash` adds pipefail, so a pipeline fails when any command in it fails.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The baseline lists the sets that the development key can see, so this job uses that key.
+    environment: development
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.baseline.outputs.changed }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          # A saved cache can change the files that a later job runs. This job holds the API key, so it uses no cache.
+          cache: false
+
+      # Drift fails the test, and a test that passes writes the baseline. go test also passes when TestConformance
+      # skips or matches no test, so the last check makes those cases fail.
+      - name: Check the model against the live API
+        env:
+          BALENA_API_TOKEN: ${{ secrets.BALENA_API_TOKEN }}
+          BALENA_WRITE_VISIBILITY: "1"
+        run: |
+          go test -count=1 -timeout 30m -tags=integration -run '^TestConformance$' -json ./internal/provider/ |
+            tee "$RUNNER_TEMP/conformance.json" |
+            jq -j --unbuffered 'select(.Output) | .Output'
+          result=$(jq -r 'select(.Test == "TestConformance" and (.Action == "pass" or .Action == "fail" or .Action == "skip")) | .Action' "$RUNNER_TEMP/conformance.json")
+          if [ "$result" != "pass" ]; then
+            echo "::error::TestConformance skipped or did not run. Check that the development environment has BALENA_API_TOKEN."
+            exit 1
+          fi
+
+      - name: Check for a new baseline
+        id: baseline
+        run: |
+          if git diff --quiet -- internal/model/data/visibility.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the new baseline
+        if: steps.baseline.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline
+          path: internal/model/data/visibility.json
+          if-no-files-found: error
+
+  # This job holds the App key, so it runs no code from the check. It only copies the file and calls GitHub.
+  propose:
+    runs-on: ubuntu-latest
+    needs: check
+    if: needs.check.outputs.changed == 'true' && !inputs.dry-run
+    # Only `main` can use this environment.
+    environment: housekeeping
+    permissions:
+      contents: read
+    steps:
+      - name: Create temporary GitHub App Token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HOUSEKEEPING_BOT_APP_ID }}
+          private-key: ${{ secrets.HOUSEKEEPING_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          # Pushes a branch, opens the pull request and enables auto-merge.
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout and setup
+        uses: alchemaxinc/composite-toolbox/checkout-and-setup@v1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          app-slug: ${{ steps.app.outputs.app-slug }}
+
+      - name: Check for an open baseline pull request
+        id: existing
+        uses: alchemaxinc/composite-toolbox/check-existing-pr@v1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          pr-title: &title "test: update the conformance baseline"
+          base-branch: main
+
+      - name: Download the new baseline
+        if: &no-open-pr steps.existing.outputs.exists != 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: baseline
+          path: internal/model/data
+
+      - name: Create the pull request
+        id: pr
+        if: *no-open-pr
+        uses: alchemaxinc/composite-toolbox/create-pr@v1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          base-branch: main
+          branch-prefix: conformance-baseline
+          files: internal/model/data/visibility.json
+          commit-message: *title
+          pr-title: *title
+          pr-body: >-
+            The weekly conformance run found no drift, and the CI key now sees other sets than the baseline lists.
+            This updates the baseline. The diff shows the sets that were added, and the entities that left the
+            model.
+
+      - name: Enable auto-merge
+        if: steps.pr.outcome == 'success'
+        uses: alchemaxinc/composite-toolbox/merge-pr@v1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          pull-request-number: ${{ steps.pr.outputs.pr_number }}
+          merge-method: squash

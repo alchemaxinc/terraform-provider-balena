@@ -94,21 +94,9 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: Install tfplugindocs
-        if: *files-updated
-        env:
-          TFPLUGINDOCS_VERSION: "0.24.0"
-        run: go install "github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v${TFPLUGINDOCS_VERSION}"
-
       - name: Regenerate docs
         if: *files-updated
-        env:
-          PRETTIER_VERSION: "3.3.3"
-        run: |
-          GO_BIN="$(go env GOPATH)/bin"
-          export PATH="${GO_BIN}:${PATH}"
-          make docs
-          npx --yes "prettier@${PRETTIER_VERSION}" --write docs/
+        run: make docs
 
       - name: Format updated files list
         id: format-files
