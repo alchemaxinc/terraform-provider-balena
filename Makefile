@@ -72,6 +72,7 @@ validate-examples: ## Validate every example against a local build of the provid
 	failed=0; \
 	for dir in $$(find examples -name '*.tf' -exec dirname {} \; | sort -u); do \
 		[ "$$dir" = examples/provider ] && continue; \
+		if [ -e "$$dir/_provider.tf" ]; then echo "$$dir/_provider.tf exists, so it is not replaced"; failed=1; continue; fi; \
 		cp examples/provider/provider.tf "$$dir/_provider.tf"; \
 		if ! out=$$(cd "$$dir" && TF_CLI_CONFIG_FILE="$$tmp/terraformrc" terraform validate -no-color 2>&1); then \
 			echo "Validation failed for $$dir"; echo "$$out"; failed=1; \
