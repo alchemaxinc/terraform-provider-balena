@@ -314,6 +314,10 @@ func TestAPIErrorsHideEchoedFilterValues(t *testing.T) {
 	if err == nil || strings.Contains(err.Error(), FILTER_SECRET) || !strings.Contains(err.Error(), "can be secret") {
 		t.Errorf("err = %v, want the body hidden", err)
 	}
+	_, err = c.List(context.Background(), "application", Query{Filter: "app_name eq '" + FILTER_SECRET})
+	if err == nil || strings.Contains(err.Error(), FILTER_SECRET) || !strings.Contains(err.Error(), "can be secret") {
+		t.Errorf("err = %v, want the body hidden for an unterminated text value", err)
+	}
 	_, err = c.List(context.Background(), "application", Query{Filter: Eq("is_public", true)})
 	if err == nil || !strings.Contains(err.Error(), "cannot parse $filter") {
 		t.Errorf("err = %v, want the body of a request whose filter has no quoted value", err)
