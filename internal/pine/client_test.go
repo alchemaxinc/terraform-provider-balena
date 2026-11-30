@@ -260,7 +260,7 @@ func TestAPIErrorsHideQuery(t *testing.T) {
 		path string
 		want string
 	}{
-		{listErr, "/v7/application", "GET /v7/application: HTTP 400: bad request"},
+		{listErr, "/v7/application", "GET /v7/application: HTTP 400: (the response body is hidden, because the request filter has a value that can be secret)"},
 		{getErr, "/v7/application(7)", "GET /v7/application(7): HTTP 404: application with id 7 not found"},
 	} {
 		var perr *Error
@@ -311,8 +311,12 @@ func TestAPIErrorsHideEchoedFilterValues(t *testing.T) {
 	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(0))
 
 	_, err := c.List(context.Background(), "application", Query{Filter: Eq("app_name", "O'"+FILTER_SECRET)})
-	if err == nil || strings.Contains(err.Error(), FILTER_SECRET) || !strings.Contains(err.Error(), "repeats a filter value") {
+	if err == nil || strings.Contains(err.Error(), FILTER_SECRET) || !strings.Contains(err.Error(), "can be secret") {
 		t.Errorf("err = %v, want the body hidden", err)
+	}
+	_, err = c.List(context.Background(), "application", Query{Filter: Eq("is_public", true)})
+	if err == nil || !strings.Contains(err.Error(), "cannot parse $filter") {
+		t.Errorf("err = %v, want the body of a request whose filter has no quoted value", err)
 	}
 	_, err = c.List(context.Background(), "application", Query{Select: []string{"id"}})
 	if err == nil || !strings.Contains(err.Error(), "cannot parse $filter") {

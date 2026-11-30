@@ -39,8 +39,8 @@ func redactURL(err error) error {
 	return err
 }
 
-// bodyWithoutFilterValues returns the body of an error response, or a note instead when the body repeats a quoted
-// value of the request's $filter. Pine can echo the filter in an error, and a filter value can be a secret.
+// bodyWithoutFilterValues returns the body of an error response, or a note instead when the request's $filter has a
+// quoted value. Pine can echo the filter in an error, in any escaping, and a filter value can be a secret.
 func bodyWithoutFilterValues(path, body string) string {
 	_, rawQuery, _ := strings.Cut(path, "?")
 	query, err := url.ParseQuery(rawQuery)
@@ -48,8 +48,8 @@ func bodyWithoutFilterValues(path, body string) string {
 		return "(the response body is hidden, because the request query cannot be read)"
 	}
 	for _, m := range filterLiteral.FindAllStringSubmatch(query.Get("$filter"), -1) {
-		if value := strings.ReplaceAll(m[1], "''", "'"); value != "" && (strings.Contains(body, value) || strings.Contains(body, m[1])) {
-			return "(the response body is hidden, because it repeats a filter value)"
+		if m[1] != "" {
+			return "(the response body is hidden, because the request filter has a value that can be secret)"
 		}
 	}
 	return body
