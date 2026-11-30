@@ -38,7 +38,7 @@ type options struct {
 
 func main() {
 	if err := cli(os.Args[1:]); err != nil {
-		slog.Error("model compatibility check failed", "error", err)
+		slog.With("error", err).Error("model compatibility check failed")
 		os.Exit(1)
 	}
 }

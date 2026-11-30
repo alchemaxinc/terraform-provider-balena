@@ -9,7 +9,8 @@ import (
 	"testing"
 )
 
-const overlay = `{"sensitive_names":["value"],"sensitive_tokens":["secret"]}`
+// OVERLAY_JSON is the smallest overlay that model.Parse accepts.
+const OVERLAY_JSON = `{"sensitive_names":["value"],"sensitive_tokens":["secret"]}`
 
 func modelFile(t *testing.T, dir, name, sdk, api string, schemaVersion int, fields ...string) string {
 	t.Helper()
@@ -50,7 +51,7 @@ func compat(t *testing.T, oldPath, newPath string) (result, error) {
 	t.Helper()
 	dir := filepath.Dir(newPath)
 	overlayPath := filepath.Join(dir, "overlay.json")
-	if err := os.WriteFile(overlayPath, []byte(overlay), 0o644); err != nil {
+	if err := os.WriteFile(overlayPath, []byte(OVERLAY_JSON), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	output := filepath.Join(dir, "github-output")
