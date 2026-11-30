@@ -35,7 +35,7 @@ make validate-examples  # Validate the example configurations
 make model SDK_VERSION=<version> REPORT=<file>
 ```
 
-Do not edit `docs/` or a generated example by hand. Run `make docs`. A generated example starts with `# This example is generated from the Balena model.` The provider has no hand-written resources. Schemas come from `internal/model/data/model.json`.
+Do not edit `docs/` or a generated example by hand. Run `make docs`. It runs the pinned version of `tfplugindocs` with `go run`, so you do not install it. A generated example starts with `# This example is generated from the Balena model.` The provider has no hand-written resources. Schemas come from `internal/model/data/model.json`.
 
 ### Regenerating the model
 
