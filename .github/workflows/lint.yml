@@ -60,7 +60,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | ./node_modules/.bin/commitlint --verbose
+        run: printf '%s\n' "$PR_TITLE" | ./node_modules/.bin/commitlint --config .commitlintrc.title.yml --verbose
 
   install-prettier:
     runs-on: ubuntu-latest

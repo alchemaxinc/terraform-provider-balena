@@ -1,0 +1,4 @@
+# The pull request title becomes the squash commit, so it gets no default ignores such as fixup! or Merge.
+extends:
+  - "@commitlint/config-conventional"
+defaultIgnores: false
