@@ -3940,11 +3940,119 @@
           "reference": "",
           "terraformName": "billing_contact_email",
           "writable": true
+        },
+        {
+          "apiName": "accepted_current__service_agreement",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": true,
+          "reference": "service_agreement",
+          "terraformName": "accepted_current__service_agreement",
+          "writable": true
+        },
+        {
+          "apiName": "should_accept__service_agreement",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": true,
+          "reference": "service_agreement",
+          "terraformName": "should_accept__service_agreement",
+          "writable": false
         }
       ],
       "name": "organization",
       "synonyms": [],
       "terraformName": "organization"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "organization",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "organization",
+          "terraformName": "organization",
+          "writable": true
+        },
+        {
+          "apiName": "accepted__service_agreement",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "service_agreement",
+          "terraformName": "accepted__service_agreement",
+          "writable": true
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        },
+        {
+          "apiName": "was_accepted_on__date",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "was_accepted_on__date",
+          "writable": false
+        },
+        {
+          "apiName": "was_accepted_by__user",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "user",
+          "terraformName": "was_accepted_by__user",
+          "writable": false
+        },
+        {
+          "apiName": "service_agreement",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "service_agreement",
+          "terraformName": "service_agreement",
+          "writable": false
+        },
+        {
+          "apiName": "was_accepted_by__organization",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "organization",
+          "terraformName": "was_accepted_by__organization",
+          "writable": false
+        }
+      ],
+      "name": "organization__accepted__service_agreement",
+      "synonyms": ["service_agreement_acceptance"],
+      "terraformName": "service_agreement_acceptance"
     },
     {
       "docsUrl": "",
@@ -5055,6 +5163,64 @@
       "name": "saml_account",
       "synonyms": [],
       "terraformName": "saml_account"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        },
+        {
+          "apiName": "was_published_on__date",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "was_published_on__date",
+          "writable": false
+        },
+        {
+          "apiName": "is_required_for_existing_organizations_after__date",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": true,
+          "reference": "",
+          "terraformName": "is_required_for_existing_organizations_after__date",
+          "writable": false
+        },
+        {
+          "apiName": "attachment",
+          "declaredType": "WebResource",
+          "enum": [],
+          "kind": "webresource",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "attachment",
+          "writable": false
+        }
+      ],
+      "name": "service_agreement",
+      "synonyms": [],
+      "terraformName": "service_agreement"
     },
     {
       "docsUrl": "",
@@ -6193,11 +6359,11 @@
       "terraformName": "user_profile"
     }
   ],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "apiVersion": "v7",
     "package": "balena-sdk",
-    "version": "23.2.32"
+    "version": "23.3.2"
   },
   "version": 1
 }

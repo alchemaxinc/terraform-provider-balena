@@ -27,6 +27,7 @@ resource "balena_organization" "example" {
 
 ### Optional
 
+- `accepted_current__service_agreement` (Number) ID of a [`balena_service_agreement`](../data-sources/service_agreement). Can be null.
 - `billing_contact_email` (String) Can be null.
 - `company_name` (String) Can be null.
 - `handle` (String)
@@ -45,6 +46,7 @@ resource "balena_organization" "example" {
 - `is_frozen` (Boolean)
 - `is_using__billing_version` (String) Can be null.
 - `logo_image` (Object, Sensitive) Can be null. (see [below for nested schema](#nestedatt--logo_image))
+- `should_accept__service_agreement` (Number) ID of a [`balena_service_agreement`](../data-sources/service_agreement). Can be null.
 
 <a id="nestedatt--logo_image"></a>
 
