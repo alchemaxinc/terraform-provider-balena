@@ -6,9 +6,7 @@ Thank you for your interest in contributing! This document covers the process fo
 
 - [Go](https://golang.org/doc/install)
 - [Terraform](https://developer.hashicorp.com/terraform/downloads)
-- [Node.js](https://nodejs.org/) (used to run `prettier` via `npx` during lint/format/docs, and to run `tools/model`, which is TypeScript and needs Node 22.18 or later; CI uses the current LTS)
-- [golangci-lint](https://golangci-lint.run/welcome/install-local/)
-- [prettier](https://prettier.io/docs/en/install.html) (for formatting documentation)
+- [Node.js](https://nodejs.org/) 22.18 or later. CI uses the current LTS. The make targets install Prettier, ESLint and their plugins with `npm ci`.
 
 ## Getting Started
 
@@ -40,8 +38,8 @@ make build              # Build the provider
 make install            # Install locally
 make test-unit          # Unit tests
 make test-integration   # Integration tests (requires BALENA_API_TOKEN)
-make lint               # Run golangci-lint and prettier
-make format             # Format Go and Prettier files
+make lint               # Run golangci-lint, ESLint and Prettier
+make format             # Format and fix the files with golangci-lint, ESLint and Prettier
 make vet                # Run go vet
 make docs               # Generate the examples and the documentation
 make validate-examples  # Validate the example configurations
@@ -78,6 +76,18 @@ workflow opens a pull request that adds them to the baseline.
 - **Integration tests:** `make test-integration` sets `TF_ACC=1`, uses the `integration` build tag and has a timeout of 120 minutes. It needs `BALENA_API_TOKEN` (a user key). Set `BALENA_TEST_ORG_ID` to reuse one organization instead of creating `tf_acc_*` organizations. The CI key cannot delete organizations.
 - **Conformance test:** this checks the model against the live API. Run it alone with `go test -count=1 -tags=integration -run TestConformance ./internal/provider/` and `BALENA_API_TOKEN`. Set `BALENA_WRITE_VISIBILITY=1` to also rewrite `internal/model/data/visibility.json` when the check passes.
 - **Model tool tests:** run `npm --prefix tools/model ci --ignore-scripts`, then `npm --prefix tools/model run typecheck` and `npm --prefix tools/model test`.
+
+## Code Style
+
+The repository enforces one style, so a review does not discuss it. `make format` fixes most findings, and `make lint`
+shows the rest. CI runs the same targets.
+
+- **Go:** `.golangci.yml` sets the linters and the `gofumpt` and `goimports` formatters. The `Makefile` pins the
+  version of golangci-lint.
+- **TypeScript:** `tools/model/eslint.config.ts` uses the `strictTypeChecked` and `stylisticTypeChecked` rules of
+  typescript-eslint.
+- **Other files:** `.prettierrc.json` formats Markdown, JSON, YAML and TypeScript, and sorts the imports and the JSON
+  keys. The root `package.json` pins the version of Prettier.
 
 ## Stacked Pull Requests
 

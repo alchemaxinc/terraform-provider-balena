@@ -40,3 +40,16 @@ jobs:
           skip-if-pr-exists: "true"
           auto-merge: "true"
           merge-method: "squash"
+
+      - name: Update the lint tool dependencies
+        uses: alchemaxinc/update-deps/npm@v2
+        with:
+          token: ${{ steps.app.outputs.token }}
+          working-dir: "."
+          base-branch: "main"
+          branch-prefix: "update-lint-deps"
+          pr-title: "build: update the lint tool dependencies"
+          commit-message: "build: update the lint tool dependencies"
+          skip-if-pr-exists: "true"
+          auto-merge: "true"
+          merge-method: "squash"

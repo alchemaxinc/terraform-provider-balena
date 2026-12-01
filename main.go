@@ -1,3 +1,4 @@
+// Command terraform-provider-balena serves the Balena Terraform provider.
 package main
 
 import (
@@ -6,8 +7,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/alchemaxinc/terraform-provider-balena/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+
+	"github.com/alchemaxinc/terraform-provider-balena/internal/provider"
 )
 
 var version = "dev"

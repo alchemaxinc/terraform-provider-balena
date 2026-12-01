@@ -11,7 +11,9 @@ export function pageUrls(index: string): string[] {
 // endpoints counts the calls of a page to each API resource.
 function endpoints(page: string): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const m of page.matchAll(ENDPOINT)) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+  for (const m of page.matchAll(ENDPOINT)) {
+    counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+  }
   return counts;
 }
 
@@ -20,7 +22,9 @@ export function endpoint(page: string): string | undefined {
   let best: string | undefined;
   let most = 0;
   for (const [name, n] of endpoints(page)) {
-    if (n > most) [best, most] = [name, n];
+    if (n > most) {
+      [best, most] = [name, n];
+    }
   }
   return best;
 }
@@ -40,8 +44,10 @@ export function assign(pages: { url: string; text: string }[]): Map<string, stri
   const best = new Map<string, number>();
   for (const { url, text } of pages) {
     const name = endpoint(text);
-    if (!name || owned.has(url) || (docs.has(name) && !best.has(name))) continue;
-    const n = endpoints(text).get(name)!;
+    if (!name || owned.has(url) || (docs.has(name) && !best.has(name))) {
+      continue;
+    }
+    const n = endpoints(text).get(name) ?? 0;
     if (n > (best.get(name) ?? 0)) {
       docs.set(name, url);
       best.set(name, n);
@@ -52,7 +58,9 @@ export function assign(pages: { url: string; text: string }[]): Map<string, stri
 
 async function get(url: string): Promise<string> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`GET ${url}: ${String(response.status)}`);
+  }
   return response.text();
 }
 
@@ -61,6 +69,8 @@ export async function fetchDocs(): Promise<Map<string, string>> {
   const urls = pageUrls(await get(DOCS_INDEX));
   const pages = await Promise.all(urls.map((url) => get(`${url}.md`)));
   const docs = assign(urls.map((url, i) => ({ url, text: pages[i] })));
-  if (docs.size === 0) throw new Error(`${DOCS_INDEX} links to no page that names an API resource`);
+  if (docs.size === 0) {
+    throw new Error(`${DOCS_INDEX} links to no page that names an API resource`);
+  }
   return docs;
 }

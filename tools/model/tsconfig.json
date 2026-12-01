@@ -1,15 +1,15 @@
 {
   "compilerOptions": {
-    "strict": true,
-    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": true,
     "target": "es2023",
     "types": ["node"],
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true,
-    "skipLibCheck": true
+    "verbatimModuleSyntax": true
   },
-  "include": ["docs.ts", "dump.ts", "dump.test.ts"]
+  "include": ["docs.ts", "dump.ts", "dump.test.ts", "eslint.config.ts"]
 }

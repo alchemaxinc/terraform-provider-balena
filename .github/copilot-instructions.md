@@ -41,7 +41,7 @@
 - `internal/provider/` holds one generic resource and one generic data source. `internal/pine/` is the Pine (OData)
   client, built on resty. `tools/model/` (TypeScript), `tools/modelcompat/` and `tools/docs/` (Go) are the model
   tools.
-- Write a tool that needs the JavaScript ecosystem in TypeScript, and type-check it. Never write plain JavaScript.
+- Write a tool that needs the JavaScript ecosystem in TypeScript, and type-check and lint it. Never write plain JavaScript.
   Write everything else in Go.
 - `make docs` generates an example for every resource and data source. Only the provider, `balena_application`,
   `balena_application_environment_variable` and `balena_device` examples are hand-written. Do not edit a file that

@@ -137,8 +137,10 @@ func TestSchemaEntityDescriptions(t *testing.T) {
 	m.Overlay.RetainOnDestroy = []string{e.TerraformName}
 
 	r := resourceSchema(e, m).MarkdownDescription
-	for _, want := range []string{"`device__has__env_var_name`", "Import an existing object.", "The object stays in Balena.",
-		"[Balena API reference](" + e.DocsURL + ")"} {
+	for _, want := range []string{
+		"`device__has__env_var_name`", "Import an existing object.", "The object stays in Balena.",
+		"[Balena API reference](" + e.DocsURL + ")",
+	} {
 		if !strings.Contains(r, want) {
 			t.Errorf("resource description %q lacks %q", r, want)
 		}

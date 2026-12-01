@@ -23,12 +23,12 @@ func TestLoadEmbeddedModel(t *testing.T) {
 	}
 }
 
-func entityJSON(name string, fields ...string) string {
+func entityJSON(fields ...string) string {
 	var fs []string
 	for _, f := range fields {
 		fs = append(fs, `{"apiName":"`+f+`","terraformName":"`+f+`","kind":"string","writable":true}`)
 	}
-	return `{"name":"` + name + `","terraformName":"` + name + `","fields":[` + strings.Join(fs, ",") + `]}`
+	return `{"name":"device","terraformName":"device","fields":[` + strings.Join(fs, ",") + `]}`
 }
 
 func modelJSON(entities ...string) []byte {
@@ -49,11 +49,11 @@ func TestValidateRejectsInvalidNames(t *testing.T) {
 		entities []string
 		wantErr  []string
 	}{
-		{"uppercase", []string{entityJSON("device", "Bad")}, []string{"device", "Bad"}},
-		{"reserved", []string{entityJSON("device", "count")}, []string{"device", "count"}},
-		{"duplicate field", []string{entityJSON("device", "name", "name")}, []string{"device", "name"}},
-		{"no fields", []string{entityJSON("device")}, []string{"device", "no fields"}},
-		{"duplicate entity", []string{entityJSON("device", "id"), entityJSON("device", "id")}, []string{"device"}},
+		{"uppercase", []string{entityJSON("Bad")}, []string{"device", "Bad"}},
+		{"reserved", []string{entityJSON("count")}, []string{"device", "count"}},
+		{"duplicate field", []string{entityJSON("name", "name")}, []string{"device", "name"}},
+		{"no fields", []string{entityJSON()}, []string{"device", "no fields"}},
+		{"duplicate entity", []string{entityJSON("id"), entityJSON("id")}, []string{"device"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -71,7 +71,7 @@ func TestValidateRejectsInvalidNames(t *testing.T) {
 }
 
 func TestValidateOverlay(t *testing.T) {
-	m := modelJSON(entityJSON("device", "id", "name"))
+	m := modelJSON(entityJSON("id", "name"))
 
 	t.Run("import_only unknown entity", func(t *testing.T) {
 		_, _, err := Parse(m, overlayJSON(`"import_only":["nope"]`))
@@ -101,7 +101,7 @@ func TestValidateOverlay(t *testing.T) {
 		}
 	})
 	t.Run("schema version below 1", func(t *testing.T) {
-		_, _, err := Parse([]byte(`{"version":1,"schemaVersion":0,"entities":[`+entityJSON("device", "id")+`]}`), overlayJSON(""))
+		_, _, err := Parse([]byte(`{"version":1,"schemaVersion":0,"entities":[`+entityJSON("id")+`]}`), overlayJSON(""))
 		if err == nil || !strings.Contains(err.Error(), "schemaVersion") {
 			t.Fatalf("expected an error naming schemaVersion, got %v", err)
 		}

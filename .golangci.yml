@@ -1,0 +1,61 @@
+version: "2"
+
+linters:
+  enable:
+    - bodyclose
+    - copyloopvar
+    - errorlint
+    - forbidigo
+    - gocritic
+    - misspell
+    - nolintlint
+    - perfsprint
+    - revive
+    - sloglint
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - whitespace
+
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^(fmt\.Print.*|log\.(Print|Fatal|Panic).*|print|println)$
+          msg: Log with log/slog, or with tflog in internal/provider.
+
+    misspell:
+      locale: US
+
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+          disabled: true
+
+    sloglint:
+      static-msg: true
+
+    staticcheck:
+      checks:
+        - all
+        - -ST1003
+
+  exclusions:
+    paths: &node-modules
+      - node_modules
+    presets:
+      - std-error-handling
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+
+  exclusions:
+    paths: *node-modules
+
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/alchemaxinc/terraform-provider-balena

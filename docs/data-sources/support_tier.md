@@ -32,7 +32,7 @@ data "balena_support_tier" "example" {
 
 ### Read-Only
 
-- `includes__sla` (String) Can be null. API name: includes\_\_SLA.
+- `includes__sla` (String) Can be null. API name: includes__SLA.
 - `includes_private_support` (Boolean)
 - `slug` (String)
 - `title` (String)

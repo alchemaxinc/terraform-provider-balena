@@ -14,7 +14,6 @@ permissions:
   contents: read
 
 env:
-  PRETTIER_VERSION: "3.3.3"
   COMMITLINT_CLI_VERSION: "20.2.0"
   ACTIONLINT_VERSION: "1.7.12"
 
@@ -61,32 +60,28 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | ./node_modules/.bin/commitlint --config .commitlintrc.title.yml --verbose
 
-  install-prettier:
+  prettier:
     runs-on: ubuntu-latest
     steps:
       - *checkout-code
 
-      - &cache-prettier
-        name: Cache Prettier
-        id: cache-prettier
-        uses: actions/cache@v6
+      - &setup-node
+        name: Setup Node
+        uses: actions/setup-node@v7
         with:
-          path: node_modules
-          key: v1-prettier-${{ env.PRETTIER_VERSION }}
-
-      - name: Install Prettier
-        if: steps.cache-prettier.outputs.cache-hit != 'true'
-        run: npm i -D prettier@${{ env.PRETTIER_VERSION }}
-
-  run-prettier:
-    runs-on: ubuntu-latest
-    needs: install-prettier
-    steps:
-      - *checkout-code
-      - *cache-prettier
+          node-version-file: ".nvmrc"
 
       - name: Run Prettier check
-        run: ./node_modules/.bin/prettier --check .
+        run: make lint-prettier
+
+  eslint:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout-code
+      - *setup-node
+
+      - name: Run ESLint
+        run: make lint-ts
 
   go-lint:
     runs-on: ubuntu-latest
@@ -101,10 +96,7 @@ jobs:
           cache: true
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: latest
-          args: --timeout=5m
+        run: make lint-go
 
   validate-examples:
     runs-on: ubuntu-latest
@@ -125,6 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - *checkout-code
+      - *setup-node
       - *setup-go
       - *setup-terraform
 
@@ -164,13 +157,15 @@ jobs:
   lint-passed:
     runs-on: ubuntu-latest
     if: always()
-    needs: [run-commitlint, run-prettier, go-lint, validate-examples, check-docs, actionlint, check-provider-version]
+    needs:
+      [run-commitlint, prettier, eslint, go-lint, validate-examples, check-docs, actionlint, check-provider-version]
     steps:
       - name: Verify all jobs passed or were skipped
         run: |
           results=(
             "${{ needs.run-commitlint.result }}"
-            "${{ needs.run-prettier.result }}"
+            "${{ needs.prettier.result }}"
+            "${{ needs.eslint.result }}"
             "${{ needs.go-lint.result }}"
             "${{ needs.validate-examples.result }}"
             "${{ needs.check-docs.result }}"

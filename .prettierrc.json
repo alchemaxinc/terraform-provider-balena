@@ -1,7 +1,12 @@
 {
-  "trailingComma": "all",
-  "singleQuote": false,
+  "importOrder": ["^node:(.*)$", "<THIRD_PARTY_MODULES>", "^[./]"],
+  "importOrderParserPlugins": ["typescript"],
+  "importOrderSortSpecifiers": true,
+  "jsonRecursiveSort": true,
+  "plugins": ["@trivago/prettier-plugin-sort-imports", "prettier-plugin-sort-json"],
+  "printWidth": 120,
   "semi": true,
+  "singleQuote": false,
   "tabWidth": 2,
-  "printWidth": 120
+  "trailingComma": "all"
 }
