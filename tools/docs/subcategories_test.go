@@ -46,14 +46,14 @@ func TestRunFailsWithoutThePlaceholder(t *testing.T) {
 	if err := os.WriteFile(page, []byte("---\n"+PLACEHOLDER+"\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(root, m); err != nil {
+	if err := setSubcategories(root, m); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(page)
 	if !strings.Contains(string(data), `subcategory: "Other"`) {
 		t.Errorf("page:\n%s", data)
 	}
-	if err := run(root, m); err == nil {
+	if err := setSubcategories(root, m); err == nil {
 		t.Error("a second run must fail, because the page has no placeholder")
 	}
 }

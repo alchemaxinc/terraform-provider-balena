@@ -1,12 +1,8 @@
-// Command examples writes the Terraform examples that tfplugindocs puts in the docs: a data source example for every
-// entity of the model, and a resource and import example for every resource. A file without GENERATED_HEADER as its
-// first line is hand-written. The command never touches it, and keeps no generated example in its directory.
 package main
 
 import (
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,18 +14,10 @@ import (
 // GENERATED_HEADER marks a file that this command wrote and may replace or remove.
 const GENERATED_HEADER = "# This example is generated from the Balena model."
 
-func main() {
-	m, err := model.Load()
-	if err == nil {
-		err = run("examples", m)
-	}
-	if err != nil {
-		slog.With("error", err).Error("writing examples failed")
-		os.Exit(1)
-	}
-}
-
-func run(root string, m *model.Model) error {
+// writeExamples writes the examples that tfplugindocs puts in the docs: a data source example for every entity of the
+// model, and a resource and import example for every resource. A file without GENERATED_HEADER as its first line is
+// hand-written. writeExamples never touches it, and keeps no generated example in its directory.
+func writeExamples(root string, m *model.Model) error {
 	files := map[string]string{}
 	for _, e := range m.Entities {
 		name := "balena_" + e.TerraformName

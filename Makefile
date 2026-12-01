@@ -60,9 +60,9 @@ TFPLUGINDOCS_VERSION := 0.24.0
 
 .PHONY: docs
 docs: ## Generate the examples and the provider documentation
-	go run ./tools/examples
+	go run ./tools/docs examples
 	go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v$(TFPLUGINDOCS_VERSION) generate --provider-name=balena
-	go run ./tools/subcategory
+	go run ./tools/docs subcategories
 	npx prettier@3.3.3 --write docs/
 
 .PHONY: validate-examples

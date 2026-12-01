@@ -22,17 +22,16 @@ Thank you for your interest in contributing! This document covers the process fo
 
 ## Repository Layout
 
-| Path                 | Contents                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `internal/model/`    | Loads and validates the embedded model and its overlay. See [`data/`](internal/model/data). |
-| `internal/pine/`     | The client for the Pine (OData) API, with the retry rules and the filter encoding.          |
-| `internal/provider/` | The provider, with one generic resource and one generic data source.                        |
-| `tools/model/`       | The TypeScript tool that dumps the API model of `balena-sdk` to `model.json`.               |
-| `tools/modelcompat/` | Decides the release of a model change and writes the model pull request.                    |
-| `tools/examples/`    | Writes the generated examples.                                                              |
-| `tools/subcategory/` | Sets the sidebar group of each generated page in `docs/`.                                   |
-| `templates/`         | The `tfplugindocs` templates of the documentation.                                          |
-| `docs/`, `examples/` | The generated documentation and examples. `make docs` writes them.                          |
+| Path                 | Contents                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `internal/model/`    | Loads and validates the embedded model and its overlay. See [`data/`](internal/model/data).  |
+| `internal/pine/`     | The client for the Pine (OData) API, with the retry rules and the filter encoding.           |
+| `internal/provider/` | The provider, with one generic resource and one generic data source.                         |
+| `tools/model/`       | The TypeScript tool that dumps the API model of `balena-sdk` to `model.json`.                |
+| `tools/modelcompat/` | Decides the release of a model change and writes the model pull request.                     |
+| `tools/docs/`        | Writes the generated examples, and sets the sidebar group of each generated page in `docs/`. |
+| `templates/`         | The `tfplugindocs` templates of the documentation.                                           |
+| `docs/`, `examples/` | The generated documentation and examples. `make docs` writes them.                           |
 
 ## Development
 

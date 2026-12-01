@@ -46,7 +46,7 @@ func read(t *testing.T, path string) string {
 
 func TestRunWritesExamples(t *testing.T) {
 	root := t.TempDir()
-	if err := run(root, testModel(t)); err != nil {
+	if err := writeExamples(root, testModel(t)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -99,7 +99,7 @@ func TestRunKeepsHandWrittenAndRemovesStale(t *testing.T) {
 		}
 	}
 
-	if err := run(root, testModel(t)); err != nil {
+	if err := writeExamples(root, testModel(t)); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, hand); got != "resource \"balena_application\" \"fleet\" {}\n" {

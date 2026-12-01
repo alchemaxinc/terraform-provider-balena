@@ -1,12 +1,8 @@
-// Command subcategory sets the subcategory of each resource and data source page that tfplugindocs wrote, so that
-// the registry groups the pages in its sidebar. The groups come from the API names of the entities, so a new entity
-// needs no change here.
 package main
 
 import (
 	"bytes"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,18 +17,9 @@ const (
 	PLACEHOLDER = `subcategory: ""`
 )
 
-func main() {
-	m, err := model.Load()
-	if err == nil {
-		err = run("docs", m)
-	}
-	if err != nil {
-		slog.With("error", err).Error("setting the subcategories failed")
-		os.Exit(1)
-	}
-}
-
-func run(root string, m *model.Model) error {
+// setSubcategories sets the subcategory of each page that tfplugindocs wrote, so that the registry groups the pages in
+// its sidebar. The groups come from the API names of the entities, so a new entity needs no change here.
+func setSubcategories(root string, m *model.Model) error {
 	groups := subcategories(m)
 	for _, e := range m.Entities {
 		dirs := []string{"data-sources"}
