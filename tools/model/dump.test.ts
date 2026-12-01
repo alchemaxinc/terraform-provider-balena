@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { assign, endpoint, pageUrls } from "./docs.ts";
+
 interface Field {
   apiName: string;
   terraformName: string;
@@ -20,6 +22,7 @@ interface Entity {
   name: string;
   synonyms: string[];
   terraformName: string;
+  docsUrl: string;
   fields: Field[];
 }
 
@@ -53,9 +56,16 @@ function writeModel(t: TestContext, name: string, text: string): string {
   return file;
 }
 
-function run(t: TestContext, dts = fixture, out = path.join(tempDir(t), "out.json")): RunResult {
+const DOCS = {
+  application: "https://docs.balena.io/reference/api/resources/fleet",
+  user_public_key: "https://docs.balena.io/reference/api/resources/user__has__public_key",
+};
+
+function run(t: TestContext, dts = fixture, out = path.join(tempDir(t), "out.json"), docs: unknown = DOCS): RunResult {
   const report = path.join(path.dirname(out), "report.md");
-  const result = spawnSync(process.execPath, [dump, dts, out, report], { encoding: "utf8" });
+  const docsPath = path.join(path.dirname(out), "docs.json");
+  fs.writeFileSync(docsPath, typeof docs === "string" ? docs : JSON.stringify(docs));
+  const result = spawnSync(process.execPath, [dump, dts, out, report, docsPath], { encoding: "utf8" });
   const exists = fs.existsSync(out);
   return {
     status: result.status,
@@ -240,4 +250,52 @@ export default interface $Model { Foo: A; foo: B }
 
 test("output is deterministic", (t) => {
   assert.strictEqual(run(t).raw, run(t).raw);
+});
+
+test("an entity links to the API reference page of its name or a synonym", (t) => {
+  const { model } = run(t);
+  assert.strictEqual(entityOf(model, "application").docsUrl, DOCS.application);
+  assert.strictEqual(entityOf(model, "user__has__public_key").docsUrl, DOCS.user_public_key);
+  assert.strictEqual(entityOf(model, "organization").docsUrl, "");
+});
+
+test("the links of the previous output are kept when the pages cannot be read", (t) => {
+  const out = path.join(tempDir(t), "out.json");
+  run(t, fixture, out);
+  const { status, model, report } = run(t, fixture, out, "not json");
+  assert.strictEqual(status, 0);
+  assert.strictEqual(entityOf(model, "application").docsUrl, DOCS.application);
+  assert.match(report, /## API reference links/);
+});
+
+test("the docs index and pages give the page of each API resource", () => {
+  const index = `- [Fleet](https://docs.balena.io/reference/api/resources/fleet.md)
+- [Fleet tag](https://docs.balena.io/reference/api/resources/fleet_tag.md)
+- [Fleet](https://docs.balena.io/reference/api/resources/fleet.md)`;
+  assert.deepStrictEqual(pageUrls(index), [
+    "https://docs.balena.io/reference/api/resources/fleet",
+    "https://docs.balena.io/reference/api/resources/fleet_tag",
+  ]);
+  const page = `GET "https://api.balena-cloud.com/v7/application_tag?$filter=application/app_name eq 'x'"
+POST "https://api.balena-cloud.com/v7/application_tag"
+GET "https://api.balena-cloud.com/v7/application"`;
+  assert.strictEqual(endpoint(page), "application_tag");
+  assert.strictEqual(endpoint("no endpoint"), undefined);
+});
+
+test("a page named after a resource belongs to it, and other resources take the page that calls them most", () => {
+  const page = (slug: string) => `https://docs.balena.io/reference/api/resources/${slug}`;
+  const call = (name: string, n: number) => `GET /v7/${name}\n`.repeat(n);
+  const docs = assign([
+    { url: page("balenaos_versions"), text: call("release", 2) },
+    { url: page("release"), text: call("release", 5) },
+    { url: page("user"), text: call("user__is_member_of__application", 3) + call("user", 1) },
+    { url: page("fleet_tag"), text: call("application_tag", 1) },
+    { url: page("fleet_tag_more"), text: call("application_tag", 4) },
+  ]);
+  assert.deepStrictEqual(Object.fromEntries(docs), {
+    release: page("release"),
+    user: page("user"),
+    application_tag: page("fleet_tag_more"),
+  });
 });

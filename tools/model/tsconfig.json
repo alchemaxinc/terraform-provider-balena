@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["dump.ts", "dump.test.ts"]
+  "include": ["docs.ts", "dump.ts", "dump.test.ts"]
 }

@@ -84,7 +84,7 @@ func run(o options) error {
 	}
 
 	major := old.Source.APIVersion != next.Source.APIVersion
-	if !major && reflect.DeepEqual(old.Entities, next.Entities) {
+	if !major && reflect.DeepEqual(withoutDocs(old.Entities), withoutDocs(next.Entities)) {
 		return writeOutputs(o.outputPath, "", false, "")
 	}
 
@@ -109,6 +109,16 @@ func run(o options) error {
 		title = MAJOR_TITLE
 	}
 	return writeOutputs(o.outputPath, title, major, body(&old, next, report, o.runURL))
+}
+
+// withoutDocs clears the API reference links, so that a new link alone makes no release. The next model change
+// brings it.
+func withoutDocs(entities []model.Entity) []model.Entity {
+	out := slices.Clone(entities)
+	for i := range out {
+		out[i].DocsURL = ""
+	}
+	return out
 }
 
 func body(old, next *model.Model, report, runURL string) string {

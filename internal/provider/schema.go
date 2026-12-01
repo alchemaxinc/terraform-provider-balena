@@ -27,9 +27,6 @@ const (
 	ATTR_ODATA_FILTER = "odata_filter"
 	// ATTR_SELECT is the data source attribute that limits the fields that the API returns.
 	ATTR_SELECT = "select"
-
-	// API_REFERENCE_NOTE ends every resource and data source description.
-	API_REFERENCE_NOTE = "See the Balena API reference: https://docs.balena.io/reference/api/resources"
 )
 
 // codeSpan puts an entity name in a Markdown code span. In the docs, Prettier changes a name such as
@@ -38,33 +35,98 @@ func codeSpan(name string) string {
 	return "`" + name + "`"
 }
 
-func fieldDescription(e model.Entity, f model.Field) string {
-	parts := []string{f.DeclaredType + "."}
-	if f.Nullable {
-		parts = append(parts, "Nullable.")
-	}
-	if !f.Writable {
-		parts = append(parts, "Read-only.")
-	}
-	if len(f.Enum) > 0 {
-		parts = append(parts, "One of: "+strings.Join(f.Enum, ", ")+".")
-	}
-	if f.Reference != "" {
-		parts = append(parts, "References "+codeSpan(f.Reference)+".")
-	}
-	if f.APIName != f.TerraformName {
-		parts = append(parts, "API name: "+f.APIName+".")
-	}
-	return strings.Join(parts, " ")
+// description is one schema description as plain text and as Markdown. Only Markdown can hold the relative links
+// between the pages of the docs.
+type description struct {
+	plain, markdown string
 }
 
-// describeField adds the overlay rule to fieldDescription, which has no access to the overlay.
-func describeField(e model.Entity, f model.Field, m *model.Model) string {
-	d := fieldDescription(e, f)
-	if f.Writable && m.Overlay.IsComputedOnly(e.TerraformName, f.TerraformName) {
-		d += " Read-only."
+// add appends a sentence that is the same in both forms.
+func (d *description) add(sentence string) {
+	d.addEach(sentence, sentence)
+}
+
+func (d *description) addEach(plain, markdown string) {
+	d.plain = strings.TrimSpace(d.plain + " " + plain)
+	d.markdown = strings.TrimSpace(d.markdown + " " + markdown)
+}
+
+// docsPath is the path of the page of an entity, relative to another page of the docs.
+func docsPath(e model.Entity) string {
+	if e.IsResource() {
+		return "../resources/" + e.TerraformName
+	}
+	return "../data-sources/" + e.TerraformName
+}
+
+func fieldDescription(f model.Field, m *model.Model) description {
+	var d description
+	switch {
+	case f.TerraformName == ATTR_ID:
+		d.add("ID of the object.")
+	case f.Reference != "":
+		if target, ok := m.EntityByName(f.Reference); ok {
+			name := TYPE_NAME_PREFIX + target.TerraformName
+			d.addEach("ID of a "+name+".", "ID of a ["+codeSpan(name)+"]("+docsPath(target)+").")
+		} else {
+			d.add("ID of a " + codeSpan(f.Reference) + ".")
+		}
+	case f.Kind == model.KIND_DATETIME:
+		d.add("RFC 3339 timestamp.")
+	case f.Kind == model.KIND_JSON:
+		d.add("JSON text.")
+	}
+	if f.Nullable {
+		d.add("Can be null.")
+	}
+	if len(f.Enum) > 0 {
+		d.add("One of: " + strings.Join(f.Enum, ", ") + ".")
+	}
+	if f.APIName != f.TerraformName {
+		d.add("API name: " + f.APIName + ".")
 	}
 	return d
+}
+
+// entityDescription starts with the first sentence of a resource or data source description, and ends with the link
+// to the page of the entity in the Balena API reference.
+func entityDescription(e model.Entity, first string, more ...string) description {
+	d := description{plain: first, markdown: first}
+	for _, sentence := range more {
+		d.add(sentence)
+	}
+	if e.DocsURL != "" {
+		d.addEach("Balena API reference: "+e.DocsURL, "See the [Balena API reference]("+e.DocsURL+").")
+	}
+	return d
+}
+
+func resourceDescription(e model.Entity, m *model.Model) description {
+	var more []string
+	if m.Overlay.IsImportOnly(e.TerraformName) {
+		more = append(more, "Terraform cannot create this object. Import an existing object.")
+	}
+	if m.Overlay.RetainsOnDestroy(e.TerraformName) {
+		more = append(more, "Destroy removes the object from the Terraform state only. The object stays in Balena.")
+	}
+	return entityDescription(e, "Manages a Balena "+codeSpan(e.Name)+".", more...)
+}
+
+func dataSourceDescription(e model.Entity) description {
+	names := make([]string, 0, 3)
+	for _, n := range selectors(e) {
+		names = append(names, codeSpan(n))
+	}
+	return entityDescription(e, "Reads one Balena "+codeSpan(e.Name)+".",
+		"Set exactly one of "+joinNames(names)+". The lookup must find exactly one object.")
+}
+
+// joinNames joins names as a list in a sentence, for example "a, b and c".
+func joinNames(names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 func resourceSchema(e model.Entity, m *model.Model) rschema.Schema {
@@ -77,15 +139,18 @@ func resourceSchema(e model.Entity, m *model.Model) rschema.Schema {
 		ElementType: types.StringType,
 		Description: "Names of fields to set to null in the API.",
 	}
+	d := resourceDescription(e, m)
 	return rschema.Schema{
-		Version:     m.SchemaVersion,
-		Description: "Manages a Balena " + codeSpan(e.Name) + ". " + API_REFERENCE_NOTE,
-		Attributes:  attrs,
+		Version:             m.SchemaVersion,
+		Description:         d.plain,
+		MarkdownDescription: d.markdown,
+		Attributes:          attrs,
 	}
 }
 
 func resourceAttribute(e model.Entity, f model.Field, m *model.Model) rschema.Attribute {
-	desc := describeField(e, f, m)
+	d := fieldDescription(f, m)
+	desc, md := d.plain, d.markdown
 	sensitive := model.IsSensitive(f, e.TerraformName, m.Overlay)
 	computedOnly := f.TerraformName == "id" || isReadOnly(e, f, m)
 	optional := !computedOnly
@@ -96,27 +161,27 @@ func resourceAttribute(e model.Entity, f model.Field, m *model.Model) rschema.At
 
 	switch f.Kind {
 	case model.KIND_INTEGER:
-		a := rschema.Int64Attribute{Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		a := rschema.Int64Attribute{Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive}
 		if f.TerraformName == "id" {
 			a.PlanModifiers = []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}
 		}
 		return a
 	case model.KIND_FLOAT:
-		return rschema.Float64Attribute{Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		return rschema.Float64Attribute{Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive}
 	case model.KIND_BOOLEAN:
-		return rschema.BoolAttribute{Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		return rschema.BoolAttribute{Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive}
 	case model.KIND_DATETIME:
-		return rschema.StringAttribute{CustomType: DateTimeType{}, Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		return rschema.StringAttribute{CustomType: DateTimeType{}, Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive}
 	case model.KIND_JSON:
-		a := rschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, Optional: optional, Computed: true, Sensitive: sensitive}
+		a := rschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive}
 		if optional {
 			a.Validators = []validator.String{jsonNullValidator{nullable: f.Nullable}}
 		}
 		return a
 	case model.KIND_WEBRESOURCE:
-		return rschema.ObjectAttribute{AttributeTypes: WEBRESOURCE_ATTR_TYPES, Description: desc, Computed: true, Sensitive: sensitive}
+		return rschema.ObjectAttribute{AttributeTypes: WEBRESOURCE_ATTR_TYPES, Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	default:
-		return rschema.StringAttribute{Description: desc, Optional: optional, Computed: true, Sensitive: sensitive, Validators: stringValidators}
+		return rschema.StringAttribute{Description: desc, MarkdownDescription: md, Optional: optional, Computed: true, Sensitive: sensitive, Validators: stringValidators}
 	}
 }
 
@@ -170,32 +235,39 @@ func dataSourceSchema(e model.Entity, m *model.Model) dschema.Schema {
 		ElementType: types.StringType,
 		Description: "Names of the fields to read from the API.",
 	}
+	d := dataSourceDescription(e)
 	return dschema.Schema{
-		Description: "Reads a Balena " + codeSpan(e.Name) + ". " + API_REFERENCE_NOTE,
-		Attributes:  attrs,
+		Description:         d.plain,
+		MarkdownDescription: d.markdown,
+		Attributes:          attrs,
 	}
 }
 
 func dataSourceAttribute(e model.Entity, f model.Field, m *model.Model) dschema.Attribute {
-	desc := describeField(e, f, m)
+	d := fieldDescription(f, m)
 	sensitive := model.IsSensitive(f, e.TerraformName, m.Overlay)
 	isID := f.TerraformName == "id"
+	if isID {
+		d = description{}
+		d.add("ID of the object to read.")
+	}
+	desc, md := d.plain, d.markdown
 
 	switch f.Kind {
 	case model.KIND_INTEGER:
-		return dschema.Int64Attribute{Description: desc, Optional: isID, Computed: true, Sensitive: sensitive}
+		return dschema.Int64Attribute{Description: desc, MarkdownDescription: md, Optional: isID, Computed: true, Sensitive: sensitive}
 	case model.KIND_FLOAT:
-		return dschema.Float64Attribute{Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.Float64Attribute{Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	case model.KIND_BOOLEAN:
-		return dschema.BoolAttribute{Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.BoolAttribute{Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	case model.KIND_DATETIME:
-		return dschema.StringAttribute{CustomType: DateTimeType{}, Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.StringAttribute{CustomType: DateTimeType{}, Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	case model.KIND_JSON:
-		return dschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.StringAttribute{CustomType: jsontypes.NormalizedType{}, Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	case model.KIND_WEBRESOURCE:
-		return dschema.ObjectAttribute{AttributeTypes: WEBRESOURCE_ATTR_TYPES, Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.ObjectAttribute{AttributeTypes: WEBRESOURCE_ATTR_TYPES, Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	default:
-		return dschema.StringAttribute{Description: desc, Computed: true, Sensitive: sensitive}
+		return dschema.StringAttribute{Description: desc, MarkdownDescription: md, Computed: true, Sensitive: sensitive}
 	}
 }
 

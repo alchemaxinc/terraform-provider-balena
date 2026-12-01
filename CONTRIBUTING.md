@@ -20,6 +20,19 @@ Thank you for your interest in contributing! This document covers the process fo
 6. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `git commit -m "feat: add widget resource"`
 7. Push and open a pull request against `main`
 
+## Repository Layout
+
+| Path                 | Contents                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `internal/model/`    | Loads and validates the embedded model and its overlay. See [`data/`](internal/model/data).  |
+| `internal/pine/`     | The client for the Pine (OData) API, with the retry rules and the filter encoding.           |
+| `internal/provider/` | The provider, with one generic resource and one generic data source.                         |
+| `tools/model/`       | The TypeScript tool that dumps the API model of `balena-sdk` to `model.json`.                |
+| `tools/modelcompat/` | Decides the release of a model change and writes the model pull request.                     |
+| `tools/docs/`        | Writes the generated examples, and sets the sidebar group of each generated page in `docs/`. |
+| `templates/`         | The `tfplugindocs` templates of the documentation.                                           |
+| `docs/`, `examples/` | The generated documentation and examples. `make docs` writes them.                           |
+
 ## Development
 
 ```shell
@@ -40,6 +53,24 @@ Do not edit `docs/` or a generated example by hand. Run `make docs`. It runs the
 ### Regenerating the model
 
 `make model SDK_VERSION=<version> REPORT=<file>` regenerates `internal/model/data/model.json` from the newest `types/v<N>.d.ts` of that `balena-sdk` version. `SDK_VERSION=latest` works. `REPORT` lists the members that the dump skipped. The dump stops on an SBVR type that `KINDS` in `tools/model/dump.ts` does not map. The tool is TypeScript. The target needs Node 22.18 or later (CI uses the current LTS) and runs Prettier on `internal/model/data/`.
+
+The dump also reads the [Balena API resource pages](https://docs.balena.io/reference/api/resources). Each page names
+its `/v<N>/<resource>` endpoint. The dump gives that page to the entity with that name or synonym, as `docsUrl`. If
+the dump cannot read the pages, it keeps the earlier links and writes the problem in `REPORT`.
+
+### Model refresh
+
+A daily workflow dumps the model of the latest `balena-sdk` and compares it with `main`:
+
+- If only the `balena-sdk` version or a `docsUrl` changed, the workflow opens no pull request.
+- If the entities changed, it opens `feat: update the Balena API model`. The pull request lists the changed fields
+  and the sensitivity of each new field. It merges after the required checks pass, and makes a minor release.
+- If the API version changed, for example from v7 to v8, it opens `feat!: update the Balena API model`. A person must
+  merge it. It makes a major release.
+- While a model pull request is open, the workflow opens no other pull request.
+
+A weekly workflow compares the model with the live API. Drift fails the run. If the key can read new sets, the
+workflow opens a pull request that adds them to the baseline.
 
 ### Tests
 

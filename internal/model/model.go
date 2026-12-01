@@ -42,11 +42,12 @@ type Source struct {
 	APIVersion string `json:"apiVersion"`
 }
 
-// Entity is one Balena API entity.
+// Entity is one Balena API entity. DocsURL is its page in the Balena API reference, or empty if it has none.
 type Entity struct {
 	Name          string   `json:"name"`
 	Synonyms      []string `json:"synonyms"`
 	TerraformName string   `json:"terraformName"`
+	DocsURL       string   `json:"docsUrl"`
 	Fields        []Field  `json:"fields"`
 }
 
@@ -111,6 +112,16 @@ func (e Entity) IsResource() bool {
 		}
 	}
 	return false
+}
+
+// EntityByName finds an entity by its API name.
+func (m *Model) EntityByName(name string) (Entity, bool) {
+	for _, e := range m.Entities {
+		if e.Name == name {
+			return e, true
+		}
+	}
+	return Entity{}, false
 }
 
 // FieldByTerraformName finds a field by its Terraform name.

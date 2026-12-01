@@ -11,6 +11,7 @@
       "name": "actor",
       "synonyms": [],
       "terraformName": "actor",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -28,6 +29,7 @@
       "name": "api_key",
       "synonyms": [],
       "terraformName": "api_key",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/api_key",
       "fields": [
         {
           "apiName": "created_at",
@@ -95,6 +97,7 @@
       "name": "application",
       "synonyms": [],
       "terraformName": "application",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/fleet",
       "fields": [
         {
           "apiName": "created_at",
@@ -282,6 +285,7 @@
       "name": "application__can_use__application_as_host",
       "synonyms": [],
       "terraformName": "application__can_use__application_as_host",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "application",
@@ -309,6 +313,7 @@
       "name": "application__has__build_var_name",
       "synonyms": ["build_environment_variable"],
       "terraformName": "build_environment_variable",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -366,6 +371,7 @@
       "name": "application__has__config_var_name",
       "synonyms": ["application_config_variable"],
       "terraformName": "application_config_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/fleet_config_variable",
       "fields": [
         {
           "apiName": "application",
@@ -413,6 +419,7 @@
       "name": "application__has__domain",
       "synonyms": ["application_domain_mapping"],
       "terraformName": "application_domain_mapping",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -460,6 +467,7 @@
       "name": "application__has__env_var_name",
       "synonyms": ["application_environment_variable"],
       "terraformName": "application_environment_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/fleet_environment_variable",
       "fields": [
         {
           "apiName": "created_at",
@@ -517,6 +525,7 @@
       "name": "application__has__service_name",
       "synonyms": ["service"],
       "terraformName": "service",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/service",
       "fields": [
         {
           "apiName": "created_at",
@@ -564,6 +573,7 @@
       "name": "application__has__service_name__has__label_name",
       "synonyms": ["service_label"],
       "terraformName": "service_label",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -631,6 +641,7 @@
       "name": "application__has__service_name__has__name",
       "synonyms": ["service_environment_variable"],
       "terraformName": "service_environment_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/service_environment_variable",
       "fields": [
         {
           "apiName": "created_at",
@@ -698,6 +709,7 @@
       "name": "application__has__tag_key",
       "synonyms": ["application_tag"],
       "terraformName": "application_tag",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/fleet_tag",
       "fields": [
         {
           "apiName": "application",
@@ -745,6 +757,7 @@
       "name": "application_membership_role",
       "synonyms": [],
       "terraformName": "application_membership_role",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/fleet_membership_role",
       "fields": [
         {
           "apiName": "created_at",
@@ -1162,6 +1175,7 @@
       "name": "application_type",
       "synonyms": [],
       "terraformName": "application_type",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -1279,6 +1293,7 @@
       "name": "cpu_architecture",
       "synonyms": [],
       "terraformName": "cpu_architecture",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -1306,6 +1321,7 @@
       "name": "credit_bundle",
       "synonyms": [],
       "terraformName": "credit_bundle",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -1463,6 +1479,7 @@
       "name": "delta",
       "synonyms": [],
       "terraformName": "delta",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -1580,6 +1597,7 @@
       "name": "device",
       "synonyms": [],
       "terraformName": "device",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device",
       "fields": [
         {
           "apiName": "created_at",
@@ -2147,6 +2165,7 @@
       "name": "device__has__config_var_name",
       "synonyms": ["device_config_variable"],
       "terraformName": "device_config_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device_config_variable",
       "fields": [
         {
           "apiName": "device",
@@ -2194,6 +2213,7 @@
       "name": "device__has__env_var_name",
       "synonyms": ["device_environment_variable"],
       "terraformName": "device_environment_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device_environment_variable",
       "fields": [
         {
           "apiName": "created_at",
@@ -2251,6 +2271,7 @@
       "name": "device__has__fqdn",
       "synonyms": ["device_domain_mapping"],
       "terraformName": "device_domain_mapping",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -2298,6 +2319,7 @@
       "name": "device__has__tag_key",
       "synonyms": ["device_tag"],
       "terraformName": "device_tag",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device_tag",
       "fields": [
         {
           "apiName": "device",
@@ -2345,6 +2367,7 @@
       "name": "device__installs__application__has__service_name",
       "synonyms": ["service_install"],
       "terraformName": "service_install",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/service_install",
       "fields": [
         {
           "apiName": "created_at",
@@ -2422,6 +2445,7 @@
       "name": "device__installs__application__has__service_name__has__name",
       "synonyms": ["device_service_environment_variable"],
       "terraformName": "device_service_environment_variable",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device_service_environment_variable",
       "fields": [
         {
           "apiName": "created_at",
@@ -2499,6 +2523,7 @@
       "name": "device__installs__image",
       "synonyms": ["image_install"],
       "terraformName": "image_install",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "device",
@@ -2586,6 +2611,7 @@
       "name": "device_family",
       "synonyms": [],
       "terraformName": "device_family",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -2633,6 +2659,7 @@
       "name": "device_history",
       "synonyms": [],
       "terraformName": "device_history",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -2840,6 +2867,7 @@
       "name": "device_manufacturer",
       "synonyms": [],
       "terraformName": "device_manufacturer",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -2877,6 +2905,7 @@
       "name": "device_type",
       "synonyms": [],
       "terraformName": "device_type",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/device_type",
       "fields": [
         {
           "apiName": "id",
@@ -2974,6 +3003,7 @@
       "name": "device_type__is_referenced_by__alias",
       "synonyms": ["device_type_alias"],
       "terraformName": "device_type_alias",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "device_type",
@@ -3011,6 +3041,7 @@
       "name": "feature",
       "synonyms": [],
       "terraformName": "feature",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -3058,6 +3089,7 @@
       "name": "identity_provider",
       "synonyms": [],
       "terraformName": "identity_provider",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -3125,6 +3157,7 @@
       "name": "image",
       "synonyms": [],
       "terraformName": "image",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -3292,6 +3325,7 @@
       "name": "image__is_part_of__release",
       "synonyms": ["release_image"],
       "terraformName": "release_image",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -3359,6 +3393,7 @@
       "name": "image__is_part_of__release__has__label_name",
       "synonyms": ["image_label"],
       "terraformName": "image_label",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -3426,6 +3461,7 @@
       "name": "image__is_part_of__release__has__name",
       "synonyms": ["image_environment_variable"],
       "terraformName": "image_environment_variable",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -3493,6 +3529,7 @@
       "name": "invitee",
       "synonyms": [],
       "terraformName": "invitee",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -3520,6 +3557,7 @@
       "name": "invitee__is_invited_to__application",
       "synonyms": ["application_invite"],
       "terraformName": "application_invite",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "invitee",
@@ -3597,6 +3635,7 @@
       "name": "invitee__is_invited_to__organization",
       "synonyms": ["organization_invite"],
       "terraformName": "organization_invite",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "invitee",
@@ -3674,6 +3713,7 @@
       "name": "oauth_application",
       "synonyms": [],
       "terraformName": "oauth_application",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -3731,6 +3771,7 @@
       "name": "oauth_application_authorization",
       "synonyms": [],
       "terraformName": "oauth_application_authorization",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -3768,6 +3809,7 @@
       "name": "organization",
       "synonyms": [],
       "terraformName": "organization",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/organization",
       "fields": [
         {
           "apiName": "created_at",
@@ -3915,6 +3957,7 @@
       "name": "organization__has_private_access_to__device_type",
       "synonyms": [],
       "terraformName": "organization__has_private_access_to__device_type",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "organization",
@@ -3972,6 +4015,7 @@
       "name": "organization__is_authorized_by__identity_provider",
       "synonyms": ["identity_provider_membership"],
       "terraformName": "identity_provider_membership",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "organization",
@@ -4039,6 +4083,7 @@
       "name": "organization__owns_credit_notification_for__feature",
       "synonyms": ["organization_credit_notification"],
       "terraformName": "organization_credit_notification",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "created_at",
@@ -4106,6 +4151,7 @@
       "name": "organization_membership_role",
       "synonyms": [],
       "terraformName": "organization_membership_role",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -4133,6 +4179,7 @@
       "name": "plan",
       "synonyms": [],
       "terraformName": "plan",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -4230,6 +4277,7 @@
       "name": "plan__has__discount_code",
       "synonyms": [],
       "terraformName": "plan__has__discount_code",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "plan",
@@ -4267,6 +4315,7 @@
       "name": "plan__offers__feature",
       "synonyms": ["plan_addon"],
       "terraformName": "plan_addon",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "plan",
@@ -4354,6 +4403,7 @@
       "name": "plan__provides__feature",
       "synonyms": ["plan_feature"],
       "terraformName": "plan_feature",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "plan",
@@ -4411,6 +4461,7 @@
       "name": "public_device",
       "synonyms": [],
       "terraformName": "public_device",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "is_of__device_type",
@@ -4468,6 +4519,7 @@
       "name": "public_organization",
       "synonyms": [],
       "terraformName": "public_organization",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "name",
@@ -4495,6 +4547,7 @@
       "name": "recovery_two_factor",
       "synonyms": [],
       "terraformName": "recovery_two_factor",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -4532,6 +4585,7 @@
       "name": "release",
       "synonyms": [],
       "terraformName": "release",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/release",
       "fields": [
         {
           "apiName": "created_at",
@@ -4859,6 +4913,7 @@
       "name": "release__has__asset_key",
       "synonyms": ["release_asset"],
       "terraformName": "release_asset",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "release",
@@ -4906,6 +4961,7 @@
       "name": "release__has__tag_key",
       "synonyms": ["release_tag"],
       "terraformName": "release_tag",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/release_tag",
       "fields": [
         {
           "apiName": "release",
@@ -4953,6 +5009,7 @@
       "name": "saml_account",
       "synonyms": [],
       "terraformName": "saml_account",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5010,6 +5067,7 @@
       "name": "service_instance",
       "synonyms": [],
       "terraformName": "service_instance",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5037,6 +5095,7 @@
       "name": "social_service_account",
       "synonyms": [],
       "terraformName": "social_service_account",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "belongs_to__user",
@@ -5074,6 +5133,7 @@
       "name": "subscription",
       "synonyms": [],
       "terraformName": "subscription",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5171,6 +5231,7 @@
       "name": "subscription__discounts__plan__offers__feature",
       "synonyms": ["subscription_addon_discount"],
       "terraformName": "subscription_addon_discount",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "subscription",
@@ -5248,6 +5309,7 @@
       "name": "subscription_prepaid_addon",
       "synonyms": [],
       "terraformName": "subscription_prepaid_addon",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5335,6 +5397,7 @@
       "name": "support_feature",
       "synonyms": [],
       "terraformName": "support_feature",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5372,6 +5435,7 @@
       "name": "support_tier",
       "synonyms": [],
       "terraformName": "support_tier",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
@@ -5429,6 +5493,7 @@
       "name": "team",
       "synonyms": [],
       "terraformName": "team",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/team",
       "fields": [
         {
           "apiName": "created_at",
@@ -5486,6 +5551,7 @@
       "name": "team__grants_access_to__application",
       "synonyms": ["team_application_access"],
       "terraformName": "team_application_access",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/team_fleet_access",
       "fields": [
         {
           "apiName": "created_at",
@@ -5563,6 +5629,7 @@
       "name": "user",
       "synonyms": [],
       "terraformName": "user",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/user",
       "fields": [
         {
           "apiName": "created_at",
@@ -5620,6 +5687,7 @@
       "name": "user__has__public_key",
       "synonyms": ["user_public_key"],
       "terraformName": "user_public_key",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/user__has__public_key",
       "fields": [
         {
           "apiName": "created_at",
@@ -5677,6 +5745,7 @@
       "name": "user__has_direct_access_to__application",
       "synonyms": [],
       "terraformName": "user__has_direct_access_to__application",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "user",
@@ -5724,6 +5793,7 @@
       "name": "user__is_member_of__application",
       "synonyms": ["user_application_membership"],
       "terraformName": "user_application_membership",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "user",
@@ -5791,6 +5861,7 @@
       "name": "user__is_member_of__organization",
       "synonyms": ["organization_membership"],
       "terraformName": "organization_membership",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/organization_membership",
       "fields": [
         {
           "apiName": "created_at",
@@ -5878,6 +5949,7 @@
       "name": "user__is_member_of__organization__has__tag_key",
       "synonyms": ["organization_membership_tag"],
       "terraformName": "organization_membership_tag",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "organization_membership",
@@ -5935,6 +6007,7 @@
       "name": "user__is_member_of__team",
       "synonyms": ["team_membership"],
       "terraformName": "team_membership",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/team_membership",
       "fields": [
         {
           "apiName": "created_at",
@@ -6002,6 +6075,7 @@
       "name": "user_profile",
       "synonyms": [],
       "terraformName": "user_profile",
+      "docsUrl": "",
       "fields": [
         {
           "apiName": "id",
