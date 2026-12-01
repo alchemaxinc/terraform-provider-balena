@@ -123,7 +123,7 @@ func resourceExample(e model.Entity, m *model.Model) string {
 			continue
 		}
 		if f.Reference != "" {
-			target, ok := entityByName(m, f.Reference)
+			target, ok := m.EntityByName(f.Reference)
 			if !ok || !target.HasID() {
 				continue
 			}
@@ -154,15 +154,6 @@ func alignedAttributes(attrs [][2]string) string {
 
 func importBlock(typeName string) string {
 	return fmt.Sprintf("import {\n  to = %s.example\n  id = \"1\"\n}\n", typeName)
-}
-
-func entityByName(m *model.Model, name string) (model.Entity, bool) {
-	for _, e := range m.Entities {
-		if e.Name == name {
-			return e, true
-		}
-	}
-	return model.Entity{}, false
 }
 
 func attributeValue(f model.Field) (string, bool) {

@@ -333,11 +333,16 @@ func (d *entityDataSource) lookup(config map[string]attr.Value) (lookup, error) 
 	return l, nil
 }
 
-func selectorNames(e model.Entity) string {
+// selectors lists the attributes that select the object. An entity without an id has no id selector.
+func selectors(e model.Entity) []string {
 	if e.HasID() {
-		return ATTR_ID + ", " + ATTR_FILTER + " and " + ATTR_ODATA_FILTER
+		return []string{ATTR_ID, ATTR_FILTER, ATTR_ODATA_FILTER}
 	}
-	return ATTR_FILTER + " and " + ATTR_ODATA_FILTER
+	return []string{ATTR_FILTER, ATTR_ODATA_FILTER}
+}
+
+func selectorNames(e model.Entity) string {
+	return joinNames(selectors(e))
 }
 
 func (d *entityDataSource) filterTerms(keys []string, elems map[string]attr.Value) ([]string, error) {

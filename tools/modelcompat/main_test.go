@@ -87,6 +87,25 @@ func TestSDKVersionOnlyOpensNoPullRequest(t *testing.T) {
 	}
 }
 
+func TestDocsURLOnlyOpensNoPullRequest(t *testing.T) {
+	dir := t.TempDir()
+	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 3, "name")
+	next := modelFile(t, dir, "new.json", "1.0.0", "v7", 3, "name")
+	data, _ := os.ReadFile(next)
+	data = []byte(strings.Replace(string(data), `"synonyms": [],`, `"synonyms": [], "docsUrl": "https://docs.balena.io/x",`, 1))
+	if err := os.WriteFile(next, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := compat(t, old, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.title != "" {
+		t.Errorf("got %+v, want no pull request", got)
+	}
+}
+
 func TestEntityChangeIsMinorAndRaisesTheSchemaVersion(t *testing.T) {
 	dir := t.TempDir()
 	old := modelFile(t, dir, "old.json", "1.0.0", "v7", 3, "name", "gone")

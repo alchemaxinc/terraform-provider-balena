@@ -99,36 +99,56 @@ func TestDataSourceSchemaAttributes(t *testing.T) {
 }
 
 func TestSchemaFieldDescription(t *testing.T) {
-	e, _ := fixtureModel()
+	e, m := fixtureModel()
 	f, _ := e.FieldByTerraformName("is_of__class")
-	d := fieldDescription(e, f)
-	for _, want := range []string{"Short Text", "One of: a, b.", "API name: is of-class."} {
-		if !strings.Contains(d, want) {
-			t.Errorf("description %q lacks %q", d, want)
-		}
-	}
-	f, _ = e.FieldByTerraformName("device")
-	if d := fieldDescription(e, f); !strings.Contains(d, "References `device`.") {
-		t.Errorf("description %q lacks reference", d)
+	d := fieldDescription(f, m)
+	if want := "One of: a, b. API name: is of-class."; d.plain != want {
+		t.Errorf("description %q, want %q", d.plain, want)
 	}
 	f, _ = e.FieldByTerraformName("created_at")
-	if d := fieldDescription(e, f); !strings.Contains(d, "Read-only.") {
-		t.Errorf("description %q lacks read-only", d)
+	if d := fieldDescription(f, m); d.plain != "RFC 3339 timestamp." {
+		t.Errorf("description %q lacks the timestamp format", d.plain)
 	}
 }
 
-func TestSchemaDescriptionsQuoteEntityNames(t *testing.T) {
+func TestSchemaReferenceLinksToTheTargetPage(t *testing.T) {
 	e, m := fixtureModel()
-	e.Name = "device__has__env_var_name"
-	for _, d := range []string{resourceSchema(e, m).Description, dataSourceSchema(e, m).Description} {
-		if !strings.Contains(d, "`device__has__env_var_name`") {
-			t.Errorf("description %q does not quote the entity name", d)
-		}
-	}
+	m.Entities = append(m.Entities, model.Entity{
+		Name:          "device__installs__application__has__service_name",
+		TerraformName: "service_install",
+		Fields:        []model.Field{{APIName: "id", TerraformName: "id", Kind: model.KIND_INTEGER}},
+	})
 	f, _ := e.FieldByTerraformName("device")
 	f.Reference = "device__installs__application__has__service_name"
-	if d := fieldDescription(e, f); !strings.Contains(d, "`device__installs__application__has__service_name`") {
-		t.Errorf("description %q does not quote the reference", d)
+	d := fieldDescription(f, m)
+	if want := "ID of a balena_service_install."; d.plain != want {
+		t.Errorf("plain description %q, want %q", d.plain, want)
+	}
+	if want := "ID of a [`balena_service_install`](../data-sources/service_install)."; d.markdown != want {
+		t.Errorf("markdown description %q, want %q", d.markdown, want)
+	}
+}
+
+func TestSchemaEntityDescriptions(t *testing.T) {
+	e, m := fixtureModel()
+	e.Name = "device__has__env_var_name"
+	e.DocsURL = "https://docs.balena.io/reference/api/resources/device_environment_variable"
+	m.Overlay.ImportOnly = []string{e.TerraformName}
+	m.Overlay.RetainOnDestroy = []string{e.TerraformName}
+
+	r := resourceSchema(e, m).MarkdownDescription
+	for _, want := range []string{"`device__has__env_var_name`", "Import an existing object.", "The object stays in Balena.",
+		"[Balena API reference](" + e.DocsURL + ")"} {
+		if !strings.Contains(r, want) {
+			t.Errorf("resource description %q lacks %q", r, want)
+		}
+	}
+	ds := dataSourceSchema(e, m)
+	if want := "Set exactly one of `id`, `filter` and `odata_filter`."; !strings.Contains(ds.MarkdownDescription, want) {
+		t.Errorf("data source description %q lacks %q", ds.MarkdownDescription, want)
+	}
+	if strings.Contains(ds.Description, "](") {
+		t.Errorf("plain description %q has a Markdown link", ds.Description)
 	}
 }
 
