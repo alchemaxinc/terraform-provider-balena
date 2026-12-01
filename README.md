@@ -33,7 +33,10 @@ terraform {
   }
 }
 
-provider "balena" {}
+provider "balena" {
+  # api_token is read from BALENA_API_TOKEN env var if not set here
+  # api_url defaults to https://api.balena-cloud.com
+}
 ```
 
 | Attribute              | Environment variable          | Default                        |
