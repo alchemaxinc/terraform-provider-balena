@@ -3,8 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test, type TestContext } from "node:test";
-
+import { type TestContext, test } from "node:test";
 import { assign, endpoint, pageUrls } from "./docs.ts";
 
 interface Field {
@@ -46,7 +45,9 @@ const fixture = path.join(import.meta.dirname, "testdata", "v7.d.ts");
 
 function tempDir(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "model-dump-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 }
 
@@ -204,7 +205,7 @@ test("the API version comes from the file name", (t) => {
 test("the schema version of the previous output is kept", (t) => {
   const out = path.join(tempDir(t), "out.json");
   assert.strictEqual(run(t, fixture, out).model.schemaVersion, 1);
-  const previous = JSON.parse(fs.readFileSync(out, "utf8"));
+  const previous = JSON.parse(fs.readFileSync(out, "utf8")) as Record<string, unknown>;
   fs.writeFileSync(out, JSON.stringify({ ...previous, schemaVersion: 4 }));
   assert.strictEqual(run(t, fixture, out).model.schemaVersion, 4);
 });
@@ -218,7 +219,7 @@ test("writable follows the Write block", (t) => {
   const { model } = run(t);
   const role = entityOf(model, "role");
   assert.ok(role.fields.length > 0);
-  assert.ok(role.fields.every((f) => f.writable === false));
+  assert.ok(role.fields.every((f) => !f.writable));
   assert.strictEqual(field(model, "application", "organization").writable, true);
   assert.strictEqual(field(model, "application", "composition").writable, false);
 });

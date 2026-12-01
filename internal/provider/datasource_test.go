@@ -22,7 +22,7 @@ func (f *engineFixture) queries(entity string) []url.Values {
 	collection := "/" + f.model.Source.APIVersion + "/" + entity
 	var out []url.Values
 	for _, r := range f.srv.Requests() {
-		if r.Method == "GET" && r.Path == collection {
+		if r.Method == http.MethodGet && r.Path == collection {
 			q, err := url.ParseQuery(r.RawQuery)
 			if err != nil {
 				f.t.Fatal(err)

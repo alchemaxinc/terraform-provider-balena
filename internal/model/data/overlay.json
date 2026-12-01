@@ -28,6 +28,16 @@
     ]
   },
   "import_only": ["api_key", "device"],
+  "not_sensitive": [
+    "application_tag.value",
+    "device_tag.value",
+    "release_tag.value",
+    "service_label.value",
+    "image_label.value",
+    "organization_membership_tag.value",
+    "application_config_variable.value",
+    "device_config_variable.value"
+  ],
   "retain_on_destroy": ["device"],
   "sensitive_names": ["value", "key", "code", "secret", "password", "token"],
   "sensitive_tokens": [
@@ -40,15 +50,5 @@
     "private",
     "certificate",
     "signature"
-  ],
-  "not_sensitive": [
-    "application_tag.value",
-    "device_tag.value",
-    "release_tag.value",
-    "service_label.value",
-    "image_label.value",
-    "organization_membership_tag.value",
-    "application_config_variable.value",
-    "device_config_variable.value"
   ]
 }

@@ -55,8 +55,10 @@ func compat(t *testing.T, oldPath, newPath string) (result, error) {
 		t.Fatal(err)
 	}
 	output := filepath.Join(dir, "github-output")
-	err := cli([]string{"-old", oldPath, "-new", newPath, "-overlay", overlayPath, "-github-output", output,
-		"-run-url", "https://example.com/run"})
+	err := cli([]string{
+		"-old", oldPath, "-new", newPath, "-overlay", overlayPath, "-github-output", output,
+		"-run-url", "https://example.com/run",
+	})
 	if err != nil {
 		return result{}, err
 	}

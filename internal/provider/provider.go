@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/alchemaxinc/terraform-provider-balena/internal/model"
-	"github.com/alchemaxinc/terraform-provider-balena/internal/pine"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -17,6 +15,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/alchemaxinc/terraform-provider-balena/internal/model"
+	"github.com/alchemaxinc/terraform-provider-balena/internal/pine"
 )
 
 var _ provider.Provider = &BalenaProvider{}
@@ -47,11 +48,13 @@ func New(version string) func() provider.Provider {
 	}
 }
 
+// Metadata names the provider "balena".
 func (p *BalenaProvider) Metadata(_ context.Context, _ provider.MetadataRequest, resp *provider.MetadataResponse) {
 	resp.TypeName = "balena"
 	resp.Version = p.version
 }
 
+// Schema describes the provider configuration.
 func (p *BalenaProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "The Balena provider builds every resource and data source from the embedded Balena Cloud API model. Each entity of the model has a data source, and each writable entity also has a resource.",
@@ -77,6 +80,7 @@ func (p *BalenaProvider) Schema(_ context.Context, _ provider.SchemaRequest, res
 	}
 }
 
+// Configure builds the Balena API client from the provider configuration.
 func (p *BalenaProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	var config BalenaProviderModel
 	diags := req.Config.Get(ctx, &config)
@@ -136,6 +140,7 @@ func resolveInt64Setting(v types.Int64, envVar string) int64 {
 	return -1
 }
 
+// Resources returns a resource for each writable entity of the model.
 func (p *BalenaProvider) Resources(_ context.Context) []func() resource.Resource {
 	var out []func() resource.Resource
 	for _, e := range p.model.Entities {
@@ -146,6 +151,7 @@ func (p *BalenaProvider) Resources(_ context.Context) []func() resource.Resource
 	return out
 }
 
+// DataSources returns a data source for each entity of the model.
 func (p *BalenaProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	var out []func() datasource.DataSource
 	for _, e := range p.model.Entities {

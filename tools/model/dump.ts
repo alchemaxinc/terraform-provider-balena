@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
 import { fetchDocs } from "./docs.ts";
 
 type Kind = "integer" | "string" | "datetime" | "json" | "float" | "webresource" | "boolean";
@@ -83,17 +82,21 @@ function sdkVersion(dtsPath: string): string {
   for (;;) {
     const candidate = path.join(dir, "package.json");
     if (fs.existsSync(candidate)) {
-      const pkg = JSON.parse(fs.readFileSync(candidate, "utf8"));
-      if (pkg.name === "balena-sdk") return pkg.version;
+      const pkg = JSON.parse(fs.readFileSync(candidate, "utf8")) as { name?: string; version?: string };
+      if (pkg.name === "balena-sdk") {
+        return pkg.version ?? "unknown";
+      }
     }
     const parent = path.dirname(dir);
-    if (parent === dir) return "unknown";
+    if (parent === dir) {
+      return "unknown";
+    }
     dir = parent;
   }
 }
 
 function memberName(member: ts.TypeElement): string {
-  const n = member.name as ts.PropertyName;
+  const n = member.name ?? fail("a member has no name");
   return ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : n.getText();
 }
 
@@ -107,10 +110,14 @@ function isNullNode(node: ts.TypeNode): boolean {
 
 function stringLiterals(typeNode: ts.TypeNode): string[] | null {
   const parts = unionParts(typeNode).filter((p) => !isNullNode(p));
-  if (parts.length === 0) return null;
+  if (parts.length === 0) {
+    return null;
+  }
   const values: string[] = [];
   for (const p of parts) {
-    if (!ts.isLiteralTypeNode(p) || !ts.isStringLiteral(p.literal)) return null;
+    if (!ts.isLiteralTypeNode(p) || !ts.isStringLiteral(p.literal)) {
+      return null;
+    }
     values.push(p.literal.text);
   }
   return values;
@@ -119,7 +126,9 @@ function stringLiterals(typeNode: ts.TypeNode): string[] | null {
 function sbvrTypeNames(checker: ts.TypeChecker, source: ts.SourceFile): string[] {
   let names: string[] | undefined;
   const visit = (node: ts.Node): void => {
-    if (names) return;
+    if (names) {
+      return;
+    }
     if (ts.isTypeReferenceNode(node) && node.typeName.getText() === "Types") {
       names = checker
         .getTypeFromTypeNode(node)
@@ -133,8 +142,13 @@ function sbvrTypeNames(checker: ts.TypeChecker, source: ts.SourceFile): string[]
   return names ?? fail("no Types map found");
 }
 
-function previousModel(outPath: string): { schemaVersion?: unknown; entities?: Entity[] } {
-  return fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, "utf8")) : {};
+interface PreviousModel {
+  schemaVersion?: unknown;
+  entities?: { name: string; docsUrl?: string }[];
+}
+
+function previousModel(outPath: string): PreviousModel {
+  return fs.existsSync(outPath) ? (JSON.parse(fs.readFileSync(outPath, "utf8")) as PreviousModel) : {};
 }
 
 function previousSchemaVersion(outPath: string): number {
@@ -145,7 +159,9 @@ function previousSchemaVersion(outPath: string): number {
 // apiDocs maps each API resource to its page in the Balena API reference. docsPath replaces the network with a JSON
 // object of the same map.
 async function apiDocs(docsPath: string | undefined): Promise<Map<string, string>> {
-  if (!docsPath) return fetchDocs();
+  if (!docsPath) {
+    return fetchDocs();
+  }
   return new Map(Object.entries(JSON.parse(fs.readFileSync(docsPath, "utf8")) as Record<string, string>));
 }
 
@@ -161,12 +177,17 @@ async function docsUrls(
     const urls = new Map<string, string>();
     for (const e of entities) {
       const url = [e.name, ...e.synonyms].map((n) => docs.get(n)).find((u) => u);
-      if (url) urls.set(e.name, url);
+      if (url) {
+        urls.set(e.name, url);
+      }
     }
     return [urls, ""];
   } catch (err) {
     const urls = new Map((previousModel(outPath).entities ?? []).map((e) => [e.name, e.docsUrl ?? ""]));
-    return [urls, `## API reference links\n\nThe dump kept the earlier links. It could not read the pages: ${err}\n`];
+    return [
+      urls,
+      `## API reference links\n\nThe dump kept the earlier links. It could not read the pages: ${String(err)}\n`,
+    ];
   }
 }
 
@@ -181,34 +202,52 @@ function propertyNode(members: ts.NodeArray<ts.TypeElement>, name: string): ts.P
 
 async function main(): Promise<void> {
   const [dts, outPath, reportPath, docsPath] = process.argv.slice(2);
-  if (!dts || !outPath || !reportPath) fail("usage: dump.ts <vN.d.ts> <out.json> <report.md> [docs.json]");
+  if (!dts || !outPath || !reportPath) {
+    fail("usage: dump.ts <vN.d.ts> <out.json> <report.md> [docs.json]");
+  }
   const apiVersion = MODEL_FILE.exec(path.basename(dts))?.[1] ?? fail(`${dts} is not named v<N>.d.ts`);
 
   const program = ts.createProgram([dts], { noEmit: true, skipLibCheck: true });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(path.resolve(dts)) || program.getSourceFile(dts);
-  if (!source) fail(`cannot read ${dts}`);
+  if (!source) {
+    fail(`cannot read ${dts}`);
+  }
 
   const interfaces = new Map<string, ts.InterfaceDeclaration>();
   let model: ts.InterfaceDeclaration | undefined;
   ts.forEachChild(source, (node) => {
-    if (!ts.isInterfaceDeclaration(node)) return;
-    if (node.name.text === "$Model") model = node;
-    else interfaces.set(node.name.text, node);
+    if (!ts.isInterfaceDeclaration(node)) {
+      return;
+    }
+    if (node.name.text === "$Model") {
+      model = node;
+    } else {
+      interfaces.set(node.name.text, node);
+    }
   });
-  if (!model) fail("no $Model interface found");
+  if (!model) {
+    fail("no $Model interface found");
+  }
 
   const unmapped = sbvrTypeNames(checker, source).filter((name) => !KINDS.has(name));
-  if (unmapped.length) fail(`the SBVR types ${unmapped.join(", ")} have no kind in KINDS`);
+  if (unmapped.length) {
+    fail(`the SBVR types ${unmapped.join(", ")} have no kind in KINDS`);
+  }
 
   const entities = new Map<string, EntityEntry>();
   for (const member of model.members) {
-    if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeReferenceNode(member.type)) continue;
+    if (!ts.isPropertySignature(member) || !member.type || !ts.isTypeReferenceNode(member.type)) {
+      continue;
+    }
     const iface = member.type.typeName.getText();
     const name = memberName(member);
     const entry = entities.get(iface);
-    if (entry) entry.names.push(name);
-    else entities.set(iface, { iface, names: [name] });
+    if (entry) {
+      entry.names.push(name);
+    } else {
+      entities.set(iface, { iface, names: [name] });
+    }
   }
 
   const skipped: string[] = [];
@@ -216,20 +255,26 @@ async function main(): Promise<void> {
 
   for (const { iface, names } of entities.values()) {
     const decl = interfaces.get(iface);
-    if (!decl) fail(`interface ${iface} is not declared`);
+    if (!decl) {
+      fail(`interface ${iface} is not declared`);
+    }
     const [name, ...synonyms] = names;
     const read = propertyNode(decl.members, "Read");
-    const readType = read && read.type;
+    const readType = read?.type;
     const writeNode = propertyNode(decl.members, "Write");
     const writable = new Set<string>();
-    if (writeNode && writeNode.type) {
-      for (const prop of checker.getTypeFromTypeNode(writeNode.type).getProperties()) writable.add(prop.name);
+    if (writeNode?.type) {
+      for (const prop of checker.getTypeFromTypeNode(writeNode.type).getProperties()) {
+        writable.add(prop.name);
+      }
     }
 
     const fields: Field[] = [];
     if (readType && ts.isTypeLiteralNode(readType)) {
       for (const m of readType.members) {
-        if (!ts.isPropertySignature(m) || !m.type || m.questionToken) continue;
+        if (!ts.isPropertySignature(m) || !m.type || m.questionToken) {
+          continue;
+        }
         const apiName = memberName(m);
         const where = `${name}.${apiName}`;
 
@@ -280,9 +325,12 @@ async function main(): Promise<void> {
 
     const seen = new Map<string, string>();
     for (const f of fields) {
-      if (!VALID_NAME.test(f.terraformName)) fail(`invalid name ${f.terraformName} in ${name}`);
-      if (seen.has(f.terraformName)) {
-        fail(`name collision in ${name}: ${seen.get(f.terraformName)} and ${f.apiName} -> ${f.terraformName}`);
+      if (!VALID_NAME.test(f.terraformName)) {
+        fail(`invalid name ${f.terraformName} in ${name}`);
+      }
+      const other = seen.get(f.terraformName);
+      if (other !== undefined) {
+        fail(`name collision in ${name}: ${other} and ${f.apiName} -> ${f.terraformName}`);
       }
       seen.set(f.terraformName, f.apiName);
     }
@@ -293,16 +341,21 @@ async function main(): Promise<void> {
 
   const seenEntities = new Map<string, string>();
   for (const e of result) {
-    if (!VALID_NAME.test(e.terraformName)) fail(`invalid name ${e.terraformName} for entity ${e.name}`);
-    if (seenEntities.has(e.terraformName)) {
-      fail(`name collision: ${seenEntities.get(e.terraformName)} and ${e.name} -> ${e.terraformName}`);
+    if (!VALID_NAME.test(e.terraformName)) {
+      fail(`invalid name ${e.terraformName} for entity ${e.name}`);
+    }
+    const other = seenEntities.get(e.terraformName);
+    if (other !== undefined) {
+      fail(`name collision: ${other} and ${e.name} -> ${e.terraformName}`);
     }
     seenEntities.set(e.terraformName, e.name);
   }
   result.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
   const [urls, docsReport] = await docsUrls(result, outPath, docsPath);
-  for (const e of result) e.docsUrl = urls.get(e.name) ?? "";
+  for (const e of result) {
+    e.docsUrl = urls.get(e.name) ?? "";
+  }
 
   const output = {
     version: 1,

@@ -35,15 +35,40 @@ testacc: test-integration ## Alias for test-integration (Terraform convention)
 .PHONY: test
 test: test-unit ## Alias for test-unit
 
+GOLANGCI_LINT_VERSION := 2.15.0
+GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$(GOLANGCI_LINT_VERSION)
+PRETTIER := node_modules/.bin/prettier
+MODEL_TOOL := tools/model
+
+node_modules: package.json package-lock.json
+	npm ci --ignore-scripts
+	touch $@
+
+$(MODEL_TOOL)/node_modules: $(MODEL_TOOL)/package.json $(MODEL_TOOL)/package-lock.json
+	npm --prefix $(MODEL_TOOL) ci --ignore-scripts
+	touch $@
+
 .PHONY: lint
-lint: ## Run linter
-	golangci-lint run ./...
-	npx prettier --check .
+lint: lint-go lint-ts lint-prettier ## Run golangci-lint, ESLint and Prettier
+
+.PHONY: lint-go
+lint-go: ## Run golangci-lint
+	$(GOLANGCI_LINT) run ./...
+	$(GOLANGCI_LINT) run --build-tags integration ./...
+
+.PHONY: lint-ts
+lint-ts: $(MODEL_TOOL)/node_modules ## Run ESLint on the model tool
+	npm --prefix $(MODEL_TOOL) run lint
+
+.PHONY: lint-prettier
+lint-prettier: node_modules ## Run the Prettier check
+	$(PRETTIER) --check .
 
 .PHONY: format
-format: ## Format all source files with Go fmt and Prettier
-	gofmt -s -w .
-	npx prettier --write .
+format: node_modules $(MODEL_TOOL)/node_modules ## Format and fix all source files with golangci-lint, ESLint and Prettier
+	$(GOLANGCI_LINT) fmt ./...
+	npm --prefix $(MODEL_TOOL) run lint -- --fix
+	$(PRETTIER) --write .
 
 .PHONY: fmt
 fmt: format ## Alias for format
@@ -59,11 +84,11 @@ generate: ## Run go generate
 TFPLUGINDOCS_VERSION := 0.24.0
 
 .PHONY: docs
-docs: ## Generate the examples and the provider documentation
+docs: node_modules ## Generate the examples and the provider documentation
 	go run ./tools/docs examples
 	go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v$(TFPLUGINDOCS_VERSION) generate --provider-name=balena
 	go run ./tools/docs subcategories
-	npx prettier@3.3.3 --write docs/
+	$(PRETTIER) --write docs/
 
 .PHONY: validate-examples
 # validate-examples builds the provider into a temporary directory and points Terraform at it with a temporary CLI
@@ -89,17 +114,16 @@ validate-examples: ## Validate every example against a local build of the provid
 	done; \
 	exit $$failed
 
-MODEL_TOOL := tools/model
 MODEL_FILE := internal/model/data/model.json
 SDK_VERSION ?= $(shell jq -r .source.version $(MODEL_FILE))
 REPORT ?= /tmp/model-report.md
 
 .PHONY: model
-model: ## Regenerate internal/model/data/model.json from the newest API model in balena-sdk (SDK_VERSION, REPORT)
+model: node_modules ## Regenerate internal/model/data/model.json from the newest API model in balena-sdk (SDK_VERSION, REPORT)
 	npm --prefix $(MODEL_TOOL) ci --ignore-scripts
 	npm --prefix $(MODEL_TOOL) install --ignore-scripts --no-save balena-sdk@$(SDK_VERSION)
 	node $(MODEL_TOOL)/dump.ts "$$(ls $(MODEL_TOOL)/node_modules/balena-sdk/es2018/types/v*.d.ts | sort -V | tail -n 1)" $(MODEL_FILE) $(REPORT)
-	npx prettier@3.3.3 --write internal/model/data/
+	$(PRETTIER) --write internal/model/data/
 
 .PHONY: clean
 clean: ## Clean up built files

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -21,7 +22,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: docs examples|subcategories")
+		return errors.New("usage: docs examples|subcategories")
 	}
 	m, err := model.Load()
 	if err != nil {

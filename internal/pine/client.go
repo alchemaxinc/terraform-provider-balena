@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -185,8 +186,7 @@ func (c *Client) List(ctx context.Context, resource string, q Query) ([]map[stri
 
 	var out []map[string]any
 	for skip := 0; ; skip += DEFAULT_PAGE_SIZE {
-		parts := append(base[:len(base):len(base)],
-			"$top="+strconv.Itoa(DEFAULT_PAGE_SIZE), "$skip="+strconv.Itoa(skip))
+		parts := slices.Concat(base, []string{"$top=" + strconv.Itoa(DEFAULT_PAGE_SIZE), "$skip=" + strconv.Itoa(skip)})
 		page, err := c.listPage(ctx, appendQuery(path, parts))
 		if err != nil {
 			return nil, err

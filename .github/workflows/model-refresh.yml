@@ -61,7 +61,9 @@ jobs:
         run: make model SDK_VERSION=latest REPORT="$RUNNER_TEMP/report.md"
 
       - name: Audit the registry signatures
-        run: npm --prefix tools/model audit signatures
+        run: |
+          npm audit signatures
+          npm --prefix tools/model audit signatures
 
       - name: Classify the change
         id: classify

@@ -207,7 +207,8 @@ func TestGivesUpAfterMaxRetries(t *testing.T) {
 	defer srv.Close()
 	c := New(srv.URL, "v7", "tok", "ua", WithMaxRetries(2), WithRetryWait(time.Millisecond))
 	err := c.Delete(context.Background(), "application", 7)
-	if e, ok := err.(*Error); !ok || e.StatusCode != 502 {
+	var e *Error
+	if !errors.As(err, &e) || e.StatusCode != http.StatusBadGateway {
 		t.Fatalf("err = %v", err)
 	}
 	if got := atomic.LoadInt32(&calls); got != 3 {
