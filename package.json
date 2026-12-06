@@ -1,7 +1,7 @@
 {
   "devDependencies": {
     "@trivago/prettier-plugin-sort-imports": "6.0.3",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-sort-json": "4.3.0"
   },
   "name": "terraform-provider-balena-tooling",
