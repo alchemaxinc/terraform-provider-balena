@@ -28,7 +28,7 @@ data "balena_application__can_use__application_as_host" "example" {
 ### Optional
 
 - `filter` (Map of String) Field values that the object must match.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only

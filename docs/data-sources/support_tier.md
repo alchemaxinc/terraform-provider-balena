@@ -27,12 +27,12 @@ data "balena_support_tier" "example" {
 
 - `filter` (Map of String) Field values that the object must match.
 - `id` (Number) ID of the object to read.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
 
-- `includes__sla` (String) Can be null. API name: includes__SLA.
+- `includes__sla` (String) Can be null. API name: `includes__SLA`.
 - `includes_private_support` (Boolean)
 - `slug` (String)
 - `title` (String)

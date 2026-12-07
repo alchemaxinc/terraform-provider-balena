@@ -28,11 +28,11 @@ data "balena_social_service_account" "example" {
 ### Optional
 
 - `filter` (Map of String) Field values that the object must match.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
 
 - `belongs_to__user` (Number) ID of a [`balena_user`](../data-sources/user).
 - `display_name` (String) Can be null.
-- `provider_field` (String) API name: provider.
+- `provider_field` (String) API name: `provider`.

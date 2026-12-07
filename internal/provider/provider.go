@@ -60,21 +60,25 @@ func (p *BalenaProvider) Schema(_ context.Context, _ provider.SchemaRequest, res
 		Description: "The Balena provider builds every resource and data source from the embedded Balena Cloud API model. Each entity of the model has a data source, and each writable entity also has a resource.",
 		Attributes: map[string]schema.Attribute{
 			"api_token": schema.StringAttribute{
-				Description: "Balena Cloud API token. May also be set via the BALENA_API_TOKEN environment variable.",
-				Optional:    true,
-				Sensitive:   true,
+				Description:         "Balena Cloud API token. May also be set via the BALENA_API_TOKEN environment variable.",
+				MarkdownDescription: "Balena Cloud API token. May also be set via the `BALENA_API_TOKEN` environment variable.",
+				Optional:            true,
+				Sensitive:           true,
 			},
 			"api_url": schema.StringAttribute{
-				Description: "Balena Cloud API URL. Defaults to https://api.balena-cloud.com. May also be set via BALENA_API_URL.",
-				Optional:    true,
+				Description:         "Balena Cloud API URL. Defaults to https://api.balena-cloud.com. May also be set via BALENA_API_URL.",
+				MarkdownDescription: "Balena Cloud API URL. Defaults to `https://api.balena-cloud.com`. May also be set via `BALENA_API_URL`.",
+				Optional:            true,
 			},
 			"http_timeout_seconds": schema.Int64Attribute{
-				Description: "Per-request HTTP timeout in seconds. Defaults to 60. May also be set via BALENA_HTTP_TIMEOUT_SECONDS.",
-				Optional:    true,
+				Description:         "Per-request HTTP timeout in seconds. Defaults to 60. May also be set via BALENA_HTTP_TIMEOUT_SECONDS.",
+				MarkdownDescription: "Per-request HTTP timeout in seconds. Defaults to `60`. May also be set via `BALENA_HTTP_TIMEOUT_SECONDS`.",
+				Optional:            true,
 			},
 			"max_retries": schema.Int64Attribute{
-				Description: "Maximum number of retries for transient failures (409/429/5xx). Defaults to 5. May also be set via BALENA_MAX_RETRIES.",
-				Optional:    true,
+				Description:         "Maximum number of retries for transient failures (409/429/5xx). Defaults to 5. May also be set via BALENA_MAX_RETRIES.",
+				MarkdownDescription: "Maximum number of retries for transient failures (409/429/5xx). Defaults to `5`. May also be set via `BALENA_MAX_RETRIES`.",
+				Optional:            true,
 			},
 		},
 	}

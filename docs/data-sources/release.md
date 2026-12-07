@@ -27,7 +27,7 @@ data "balena_release" "example" {
 
 - `filter` (Map of String) Field values that the object must match.
 - `id` (Number) ID of the object to read.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
@@ -47,7 +47,7 @@ data "balena_release" "example" {
 - `is_passing_tests` (Boolean)
 - `known_issue_list` (String) Can be null.
 - `note` (String) Can be null.
-- `phase` (String) Can be null. One of: next, current, sunset, end-of-life.
+- `phase` (String) Can be null. One of: `next`, `current`, `sunset`, `end-of-life`.
 - `raw_version` (String)
 - `release_version` (String) Can be null.
 - `revision` (Number) Can be null.

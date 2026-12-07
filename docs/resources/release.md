@@ -59,7 +59,7 @@ resource "balena_release" "example" {
 - `known_issue_list` (String) Can be null.
 - `note` (String) Can be null.
 - `null_fields` (Set of String) Names of fields to set to null in the API.
-- `phase` (String) Can be null. One of: next, current, sunset, end-of-life.
+- `phase` (String) Can be null. One of: `next`, `current`, `sunset`, `end-of-life`.
 - `release_version` (String) Can be null.
 - `semver` (String)
 - `semver_build` (String)

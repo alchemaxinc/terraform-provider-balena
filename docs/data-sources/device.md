@@ -27,13 +27,13 @@ data "balena_device" "example" {
 
 - `filter` (Map of String) Field values that the object must match.
 - `id` (Number) ID of the object to read.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
 
 - `actor` (Number) ID of a [`balena_actor`](../data-sources/actor).
-- `api_heartbeat_state` (String) One of: online, offline, timeout, unknown.
+- `api_heartbeat_state` (String) One of: `online`, `offline`, `timeout`, `unknown`.
 - `belongs_to__application` (Number) ID of a [`balena_application`](../resources/application). Can be null.
 - `belongs_to__user` (Number) ID of a [`balena_user`](../data-sources/user). Can be null.
 - `changed_api_heartbeat_state_on__date` (String) RFC 3339 timestamp. Can be null.
@@ -85,5 +85,5 @@ data "balena_device" "example" {
 - `storage_total` (Number) Can be null.
 - `storage_usage` (Number) Can be null.
 - `supervisor_version` (String) Can be null.
-- `update_status` (String) Can be null. One of: rejected, downloading, downloaded, applying changes, aborted, done.
+- `update_status` (String) Can be null. One of: `rejected`, `downloading`, `downloaded`, `applying changes`, `aborted`, `done`.
 - `uuid` (String)

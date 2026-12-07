@@ -28,7 +28,7 @@ data "balena_user__has_direct_access_to__application" "example" {
 ### Optional
 
 - `filter` (Map of String) Field values that the object must match.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only

@@ -43,7 +43,7 @@ resource "balena_application" "fleet" {
 - `is_accessible_by_support_until__date` (String) RFC 3339 timestamp. Can be null.
 - `is_archived` (Boolean)
 - `is_for__device_type` (Number) ID of a [`balena_device_type`](../data-sources/device_type).
-- `is_of__class` (String) One of: fleet, block, app.
+- `is_of__class` (String) One of: `fleet`, `block`, `app`.
 - `is_public` (Boolean)
 - `is_stored_at__repository_url` (String) Can be null.
 - `null_fields` (Set of String) Names of fields to set to null in the API.
