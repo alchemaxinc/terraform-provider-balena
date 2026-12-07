@@ -55,6 +55,8 @@
   "release_tag",
   "saml_account",
   "service",
+  "service_agreement",
+  "service_agreement_acceptance",
   "service_environment_variable",
   "service_install",
   "service_instance",
