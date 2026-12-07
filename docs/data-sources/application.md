@@ -27,7 +27,7 @@ data "balena_application" "example" {
 
 - `filter` (Map of String) Field values that the object must match.
 - `id` (Number) ID of the object to read.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
@@ -41,7 +41,7 @@ data "balena_application" "example" {
 - `is_discoverable` (Boolean)
 - `is_for__device_type` (Number) ID of a [`balena_device_type`](../data-sources/device_type).
 - `is_host` (Boolean)
-- `is_of__class` (String) One of: fleet, block, app.
+- `is_of__class` (String) One of: `fleet`, `block`, `app`.
 - `is_public` (Boolean)
 - `is_stored_at__repository_url` (String) Can be null.
 - `organization` (Number) ID of a [`balena_organization`](../resources/organization).

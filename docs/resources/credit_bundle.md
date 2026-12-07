@@ -50,7 +50,7 @@ resource "balena_credit_bundle" "example" {
 - `is_associated_with__invoice_id` (String) Can be null.
 - `is_created_by__user` (Number) ID of a [`balena_user`](../data-sources/user).
 - `modified_at` (String) RFC 3339 timestamp.
-- `payment_status` (String) One of: processing, paid, failed, complimentary, cancelled, refunded, manually invoiced.
+- `payment_status` (String) One of: `processing`, `paid`, `failed`, `complimentary`, `cancelled`, `refunded`, `manually invoiced`.
 - `total_balance` (Number)
 - `total_cost` (Number)
 - `unit_cost` (Number)

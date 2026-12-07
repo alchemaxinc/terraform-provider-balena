@@ -27,7 +27,7 @@ data "balena_credit_bundle" "example" {
 
 - `filter` (Map of String) Field values that the object must match.
 - `id` (Number) ID of the object to read.
-- `odata_filter` (String) A raw OData $filter expression.
+- `odata_filter` (String) A raw OData `$filter` expression.
 - `select` (Set of String) Names of the fields to read from the API.
 
 ### Read-Only
@@ -42,7 +42,7 @@ data "balena_credit_bundle" "example" {
 - `is_for__feature` (Number) ID of a [`balena_feature`](../data-sources/feature).
 - `modified_at` (String) RFC 3339 timestamp.
 - `original_quantity` (Number)
-- `payment_status` (String) One of: processing, paid, failed, complimentary, cancelled, refunded, manually invoiced.
+- `payment_status` (String) One of: `processing`, `paid`, `failed`, `complimentary`, `cancelled`, `refunded`, `manually invoiced`.
 - `total_balance` (Number)
 - `total_cost` (Number)
 - `unit_cost` (Number)

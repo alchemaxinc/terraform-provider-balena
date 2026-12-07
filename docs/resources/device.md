@@ -57,7 +57,7 @@ resource "balena_device" "existing" {
 ### Read-Only
 
 - `actor` (Number) ID of a [`balena_actor`](../data-sources/actor).
-- `api_heartbeat_state` (String) One of: online, offline, timeout, unknown.
+- `api_heartbeat_state` (String) One of: `online`, `offline`, `timeout`, `unknown`.
 - `changed_api_heartbeat_state_on__date` (String) RFC 3339 timestamp. Can be null.
 - `cpu_id` (String) Can be null.
 - `cpu_temp` (Number) Can be null.
@@ -94,4 +94,4 @@ resource "balena_device" "existing" {
 - `storage_total` (Number) Can be null.
 - `storage_usage` (Number) Can be null.
 - `supervisor_version` (String) Can be null.
-- `update_status` (String) Can be null. One of: rejected, downloading, downloaded, applying changes, aborted, done.
+- `update_status` (String) Can be null. One of: `rejected`, `downloading`, `downloaded`, `applying changes`, `aborted`, `done`.

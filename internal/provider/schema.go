@@ -29,7 +29,7 @@ const (
 	ATTR_SELECT = "select"
 )
 
-// codeSpan puts an entity name in a Markdown code span. In the docs, Prettier changes a name such as
+// codeSpan puts a name or a literal value in a Markdown code span. In the docs, Prettier changes a name such as
 // application__has__env_var_name to bold text. A code span keeps the name literal.
 func codeSpan(name string) string {
 	return "`" + name + "`"
@@ -80,10 +80,14 @@ func fieldDescription(f model.Field, m *model.Model) description {
 		d.add("Can be null.")
 	}
 	if len(f.Enum) > 0 {
-		d.add("One of: " + strings.Join(f.Enum, ", ") + ".")
+		spans := make([]string, len(f.Enum))
+		for i, v := range f.Enum {
+			spans[i] = codeSpan(v)
+		}
+		d.addEach("One of: "+strings.Join(f.Enum, ", ")+".", "One of: "+strings.Join(spans, ", ")+".")
 	}
 	if f.APIName != f.TerraformName {
-		d.add("API name: " + f.APIName + ".")
+		d.addEach("API name: "+f.APIName+".", "API name: "+codeSpan(f.APIName)+".")
 	}
 	return d
 }
@@ -227,8 +231,9 @@ func dataSourceSchema(e model.Entity, m *model.Model) dschema.Schema {
 		Description: "Field values that the object must match.",
 	}
 	attrs[ATTR_ODATA_FILTER] = dschema.StringAttribute{
-		Optional:    true,
-		Description: "A raw OData $filter expression.",
+		Optional:            true,
+		Description:         "A raw OData $filter expression.",
+		MarkdownDescription: "A raw OData `$filter` expression.",
 	}
 	attrs[ATTR_SELECT] = dschema.SetAttribute{
 		Optional:    true,

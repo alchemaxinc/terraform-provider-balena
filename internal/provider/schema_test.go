@@ -105,6 +105,9 @@ func TestSchemaFieldDescription(t *testing.T) {
 	if want := "One of: a, b. API name: is of-class."; d.plain != want {
 		t.Errorf("description %q, want %q", d.plain, want)
 	}
+	if want := "One of: `a`, `b`. API name: `is of-class`."; d.markdown != want {
+		t.Errorf("markdown description %q, want %q", d.markdown, want)
+	}
 	f, _ = e.FieldByTerraformName("created_at")
 	if d := fieldDescription(f, m); d.plain != "RFC 3339 timestamp." {
 		t.Errorf("description %q lacks the timestamp format", d.plain)
