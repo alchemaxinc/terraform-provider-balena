@@ -3,12 +3,12 @@
 page_title: "balena_service_agreement_acceptance Resource - balena"
 subcategory: "Organization"
 description: |-
-  Manages a Balena organization__accepted__service_agreement.
+  Manages a Balena organization__accepted__service_agreement. See the Balena API reference https://docs.balena.io/reference/api/resources/service_agreement_acceptance.
 ---
 
 # `balena_service_agreement_acceptance` (Resource)
 
-Manages a Balena `organization__accepted__service_agreement`.
+Manages a Balena `organization__accepted__service_agreement`. See the [Balena API reference](https://docs.balena.io/reference/api/resources/service_agreement_acceptance).
 
 ## Example Usage
 

@@ -278,6 +278,64 @@
       "docsUrl": "",
       "fields": [
         {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "application",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "application",
+          "terraformName": "application",
+          "writable": true
+        },
+        {
+          "apiName": "activates__profile_name",
+          "declaredType": "Short Text",
+          "enum": [],
+          "kind": "string",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "activates__profile_name",
+          "writable": true
+        },
+        {
+          "apiName": "on__application",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "application",
+          "terraformName": "on__application",
+          "writable": true
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        }
+      ],
+      "name": "application__activates__profile_name__on__application",
+      "synonyms": ["application_profile"],
+      "terraformName": "application_profile"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
           "apiName": "application",
           "declaredType": "reference",
           "enum": [],
@@ -301,6 +359,84 @@
       "name": "application__can_use__application_as_host",
       "synonyms": [],
       "terraformName": "application__can_use__application_as_host"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "modified_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "modified_at",
+          "writable": false
+        },
+        {
+          "apiName": "application",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "application",
+          "terraformName": "application",
+          "writable": false
+        },
+        {
+          "apiName": "catalogs__profile_name",
+          "declaredType": "Short Text",
+          "enum": [],
+          "kind": "string",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "catalogs__profile_name",
+          "writable": false
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        },
+        {
+          "apiName": "description",
+          "declaredType": "Text",
+          "enum": [],
+          "kind": "string",
+          "nullable": true,
+          "reference": "",
+          "terraformName": "description",
+          "writable": true
+        },
+        {
+          "apiName": "available_since__release",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": true,
+          "reference": "release",
+          "terraformName": "available_since__release",
+          "writable": false
+        }
+      ],
+      "name": "application__catalogs__profile_name",
+      "synonyms": ["application_profile_catalog"],
+      "terraformName": "application_profile_catalog"
     },
     {
       "docsUrl": "",
@@ -2604,6 +2740,84 @@
       "docsUrl": "",
       "fields": [
         {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "device",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "device",
+          "terraformName": "device",
+          "writable": true
+        },
+        {
+          "apiName": "overrides__profile_name",
+          "declaredType": "Short Text",
+          "enum": [],
+          "kind": "string",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "overrides__profile_name",
+          "writable": true
+        },
+        {
+          "apiName": "on__application",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "application",
+          "terraformName": "on__application",
+          "writable": true
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        },
+        {
+          "apiName": "is_active",
+          "declaredType": "Boolean",
+          "enum": [],
+          "kind": "boolean",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "is_active",
+          "writable": true
+        },
+        {
+          "apiName": "application",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "application",
+          "terraformName": "application",
+          "writable": false
+        }
+      ],
+      "name": "device__overrides__profile_name__on__application",
+      "synonyms": ["device_profile_override"],
+      "terraformName": "device_profile_override"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
           "apiName": "id",
           "declaredType": "Integer",
           "enum": [],
@@ -3522,6 +3736,64 @@
       "docsUrl": "",
       "fields": [
         {
+          "apiName": "created_at",
+          "declaredType": "Date Time",
+          "enum": [],
+          "kind": "datetime",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "created_at",
+          "writable": false
+        },
+        {
+          "apiName": "release_image",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "image__is_part_of__release",
+          "terraformName": "release_image",
+          "writable": true
+        },
+        {
+          "apiName": "profile_name",
+          "declaredType": "Short Text",
+          "enum": [],
+          "kind": "string",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "profile_name",
+          "writable": true
+        },
+        {
+          "apiName": "id",
+          "declaredType": "Integer",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "",
+          "terraformName": "id",
+          "writable": false
+        },
+        {
+          "apiName": "image__is_part_of__release",
+          "declaredType": "reference",
+          "enum": [],
+          "kind": "integer",
+          "nullable": false,
+          "reference": "image__is_part_of__release",
+          "terraformName": "image__is_part_of__release",
+          "writable": false
+        }
+      ],
+      "name": "image__is_part_of__release__has__profile_name",
+      "synonyms": ["image_profile"],
+      "terraformName": "image_profile"
+    },
+    {
+      "docsUrl": "",
+      "fields": [
+        {
           "apiName": "id",
           "declaredType": "Integer",
           "enum": [],
@@ -3967,7 +4239,7 @@
       "terraformName": "organization"
     },
     {
-      "docsUrl": "",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/service_agreement_acceptance",
       "fields": [
         {
           "apiName": "created_at",
@@ -5165,7 +5437,7 @@
       "terraformName": "saml_account"
     },
     {
-      "docsUrl": "",
+      "docsUrl": "https://docs.balena.io/reference/api/resources/service_agreement",
       "fields": [
         {
           "apiName": "created_at",
@@ -6359,11 +6631,11 @@
       "terraformName": "user_profile"
     }
   ],
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "apiVersion": "v7",
     "package": "balena-sdk",
-    "version": "23.3.2"
+    "version": "23.4.0"
   },
   "version": 1
 }
