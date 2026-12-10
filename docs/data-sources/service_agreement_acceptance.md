@@ -3,12 +3,12 @@
 page_title: "balena_service_agreement_acceptance Data Source - balena"
 subcategory: "Organization"
 description: |-
-  Reads one Balena organization__accepted__service_agreement. Set exactly one of id, filter and odata_filter. The lookup must find exactly one object.
+  Reads one Balena organization__accepted__service_agreement. Set exactly one of id, filter and odata_filter. The lookup must find exactly one object. See the Balena API reference https://docs.balena.io/reference/api/resources/service_agreement_acceptance.
 ---
 
 # `balena_service_agreement_acceptance` (Data Source)
 
-Reads one Balena `organization__accepted__service_agreement`. Set exactly one of `id`, `filter` and `odata_filter`. The lookup must find exactly one object.
+Reads one Balena `organization__accepted__service_agreement`. Set exactly one of `id`, `filter` and `odata_filter`. The lookup must find exactly one object. See the [Balena API reference](https://docs.balena.io/reference/api/resources/service_agreement_acceptance).
 
 ## Example Usage
 
