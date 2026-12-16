@@ -3,7 +3,7 @@ name: Update GitHub Actions
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * 0" # Run every Sunday at midnight
+    - cron: "17 0 * * 0" # Run every Sunday at 00:17 UTC
 
 jobs:
   update-actions:
