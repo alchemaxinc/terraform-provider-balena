@@ -3,7 +3,7 @@ name: Update Go Dependencies
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * 0" # Run every Sunday at midnight
+    - cron: "31 2 * * 0" # Run every Sunday at 02:31 UTC
 
 jobs:
   update-go-deps:

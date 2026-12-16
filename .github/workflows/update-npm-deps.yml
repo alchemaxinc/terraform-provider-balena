@@ -3,7 +3,7 @@ name: Update npm Dependencies
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * 0" # Run every Sunday at midnight
+    - cron: "23 1 * * 0" # Run every Sunday at 01:23 UTC
 
 jobs:
   update-npm-deps:
